@@ -24,11 +24,13 @@ PROFILES (Base CVs)
   cvray profile delete <id> [--json]
 
 JOB APPLICATIONS (Each snapshots its profile's Base CV)
+  Ids are optional for get/update/duplicate (and --profile for create): the active UI page is used.
+  --stdin can supply the job description for create/update.
   cvray job list [--profile <id>] [--status <s...>] [--search <q>] [--json]
   cvray job get <jobId> [--json]
   cvray job create --profile <id> --company <c> --role <r> [--status <Saved|Applied|Interviewing|Offer|Rejected>] [--url <u>] [--jd <text> | --jd-file <path>] [--notes <n>] [--json]
   cvray job update <jobId> [--company <c>] [--role <r>] [--status <s>] [--url <u>] [--jd <text> | --jd-file <path>] [--notes <n>] [--json]
-  cvray job duplicate <jobId> [--json]
+  cvray job duplicate [jobId] [--json]
   cvray job delete <jobId> [--json]
 
 CV, COVER LETTER & ATS (Defaults to active UI job/profile if --job / --profile omitted)

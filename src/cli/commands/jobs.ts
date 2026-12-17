@@ -15,6 +15,7 @@ import {
   truncate,
   type ParsedArgs,
 } from "../args";
+import { jobIdOrContext } from "./contextDefaults";
 import { createJobCommand, normalizeStatus, updateJobCommand } from "./jobsWrite";
 
 /* --------- Read & Lifecycle Subcommands --------- */
@@ -72,8 +73,7 @@ async function listCommand(args: ParsedArgs): Promise<void> {
 }
 
 async function getCommand(args: ParsedArgs): Promise<void> {
-  const jobId = args.positionals[2];
-  if (!jobId) die("Usage: cvray job get <jobId> [--json]");
+  const jobId = await jobIdOrContext(args, 2, "Usage: cvray job get [jobId] [--json]");
 
   const jobWithProfile = await getJobWithProfile(jobId);
   const job = jobWithProfile ?? (await getJob(jobId));
@@ -106,8 +106,7 @@ async function getCommand(args: ParsedArgs): Promise<void> {
 }
 
 async function duplicateCommand(args: ParsedArgs): Promise<void> {
-  const jobId = args.positionals[2];
-  if (!jobId) die("Usage: cvray job duplicate <jobId> [--json]");
+  const jobId = await jobIdOrContext(args, 2, "Usage: cvray job duplicate [jobId] [--json]");
 
   const copy = await duplicateJob(jobId);
   if (!copy) die(`Job application not found: ${jobId}`);
@@ -122,7 +121,7 @@ async function duplicateCommand(args: ParsedArgs): Promise<void> {
 
 async function deleteCommand(args: ParsedArgs): Promise<void> {
   const jobId = args.positionals[2];
-  if (!jobId) die("Usage: cvray job delete <jobId> [--json]");
+  if (!jobId) die("Usage: cvray job delete <jobId> [--json] (explicit id required)");
 
   const removed = await deleteJob(jobId);
   if (!removed) die(`Job application not found: ${jobId}`);

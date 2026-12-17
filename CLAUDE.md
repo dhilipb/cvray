@@ -13,6 +13,7 @@ cvray help                  # Full CLI usage reference
 ```
 
 Always start with `cvray context` when the user refers to "this CV", "this job", or "this profile".
+`cvray context` also names the current page and lists relevant commands. `job get/update/duplicate`, `profile get/update`, `job create --profile` and all `cv` commands default to the active UI job/profile when the id is omitted. `--stdin` supplies a job description to `job create/update`.
 
 ### Base CV & Per-Job Workflow
 

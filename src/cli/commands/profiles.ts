@@ -9,6 +9,7 @@ import {
   truncate,
   type ParsedArgs,
 } from "../args";
+import { profileIdOrContext } from "./contextDefaults";
 import { createProfileCommand, updateProfileCommand } from "./profilesWrite";
 
 /* --------- Read & Delete Subcommands --------- */
@@ -44,8 +45,7 @@ async function listCommand(args: ParsedArgs): Promise<void> {
 }
 
 async function getCommand(args: ParsedArgs): Promise<void> {
-  const id = args.positionals[2];
-  if (!id) die("Usage: cvray profile get <id> [--json]");
+  const id = await profileIdOrContext(args, 2, "Usage: cvray profile get [id] [--json]");
 
   const profile = await getProfile(id);
   if (!profile) die(`Profile not found: ${id}`);

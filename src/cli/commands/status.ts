@@ -5,6 +5,7 @@ import {
   listProfiles,
   seedSampleWorkspace,
 } from "@/lib/store";
+import { describePage } from "./pageInfo";
 import {
   formatShortDate,
   getBoolFlag,
@@ -116,17 +117,19 @@ export async function runStatus(args: ParsedArgs): Promise<void> {
 export async function runContext(args: ParsedArgs): Promise<void> {
   const asJson = getBoolFlag(args, "json");
   const ctx = await getActiveContext();
+  const info = describePage(ctx);
 
   if (asJson) {
-    printJson(ctx);
+    printJson({ ...ctx, ...info });
     return;
   }
 
   if (!ctx) {
-    process.stdout.write("No active UI context recorded yet.\n");
+    process.stdout.write(`${info.description}\n`);
     return;
   }
 
+  process.stdout.write(`Page:    ${info.page} — ${info.description}\n`);
   process.stdout.write(`Route:   ${ctx.route}\n`);
   if (ctx.profileId) {
     process.stdout.write(
@@ -141,6 +144,10 @@ export async function runContext(args: ParsedArgs): Promise<void> {
     process.stdout.write(`Job:     ${desc}\n`);
   }
   process.stdout.write(`Updated: ${ctx.updatedAt}\n`);
+  process.stdout.write(`\nUseful here (omit ids to target the page above):\n`);
+  for (let i = 0; i < info.hints.length; i += 1) {
+    process.stdout.write(`  ${info.hints[i]}\n`);
+  }
 }
 
 /* --------- Seed Command --------- */

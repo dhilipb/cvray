@@ -1,5 +1,6 @@
 import { parseCv } from "@/lib/cv/mutations";
 import { createProfile, updateProfile } from "@/lib/store";
+import { profileIdOrContext } from "./contextDefaults";
 import {
   die,
   getBoolFlag,
@@ -91,8 +92,11 @@ export async function createProfileCommand(args: ParsedArgs): Promise<void> {
 }
 
 export async function updateProfileCommand(args: ParsedArgs): Promise<void> {
-  const id = args.positionals[2];
-  if (!id) die("Usage: cvray profile update <id> [--name ...] [--description ...] [--email ...]");
+  const id = await profileIdOrContext(
+    args,
+    2,
+    "Usage: cvray profile update [id] [--name ...] [--email ...]",
+  );
 
   const name = getStringFlag(args, "name");
   const description = getStringFlag(args, "description");

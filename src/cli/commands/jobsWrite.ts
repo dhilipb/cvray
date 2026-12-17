@@ -1,9 +1,11 @@
 import { createJob, getProfile, updateJob } from "@/lib/store";
+import { profileIdOrContext, jobIdOrContext } from "./contextDefaults";
 import {
   die,
   getBoolFlag,
   getStringFlag,
   printJson,
+  readStdin,
   readTextFile,
   requireStringFlag,
   type ParsedArgs,
@@ -26,6 +28,11 @@ export function normalizeStatus(input: string): string {
 async function resolveJobDescription(args: ParsedArgs): Promise<string | undefined> {
   const jdText = getStringFlag(args, "jd");
   const jdFile = getStringFlag(args, "jd-file");
+  if (getBoolFlag(args, "stdin")) {
+    if (jdText !== undefined || jdFile !== undefined)
+      die("Use only one of --jd, --jd-file, --stdin.");
+    return readStdin();
+  }
   if (jdText !== undefined && jdFile !== undefined) {
     die("Specify either --jd or --jd-file, not both.");
   }
@@ -38,7 +45,7 @@ async function resolveJobDescription(args: ParsedArgs): Promise<string | undefin
 /* --------- Create & Update Job Commands --------- */
 
 export async function createJobCommand(args: ParsedArgs): Promise<void> {
-  const profileId = requireStringFlag(args, "profile", "Missing required --profile <profileId>");
+  const profileId = await profileIdOrContext(args, 99, "Missing required --profile <profileId>");
   const company = requireStringFlag(args, "company", "Missing required --company <name>");
   const role = requireStringFlag(args, "role", "Missing required --role <title>");
   const statusRaw = getStringFlag(args, "status");
@@ -73,8 +80,11 @@ export async function createJobCommand(args: ParsedArgs): Promise<void> {
 }
 
 export async function updateJobCommand(args: ParsedArgs): Promise<void> {
-  const jobId = args.positionals[2];
-  if (!jobId) die("Usage: cvray job update <jobId> [--company ...] [--role ...] [--status ...]");
+  const jobId = await jobIdOrContext(
+    args,
+    2,
+    "Usage: cvray job update [jobId] [--company ...] [--status ...]",
+  );
 
   const company = getStringFlag(args, "company");
   const role = getStringFlag(args, "role");
