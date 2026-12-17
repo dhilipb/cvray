@@ -81,60 +81,27 @@ export function ProfileCard({ profile, onClick, onEdit, onDelete }: ProfileCardP
   return (
     <Card
       sx={{
-        bgcolor: "rgba(24, 24, 27, 0.45)",
-        backdropFilter: "blur(12px)",
-        border: "1px solid rgba(255, 255, 255, 0.06)",
-        borderRadius: 3.5,
+        bgcolor: "background.paper",
+        border: "1px solid rgba(255, 255, 255, 0.08)",
+        borderRadius: 2,
         height: "100%",
         display: "flex",
         flexDirection: "column",
         position: "relative",
         overflow: "hidden",
-        transition: "all 0.4s cubic-bezier(0.16, 1, 0.3, 1)",
+        transition: "border-color 0.15s",
         "&:hover": {
-          transform: "translateY(-4px)",
-          bgcolor: "rgba(16, 24, 20, 0.55)",
-          borderColor: "rgba(16, 185, 129, 0.45)",
-          boxShadow: "0 24px 48px -12px rgba(0, 0, 0, 0.7), 0 0 24px -4px rgba(16, 185, 129, 0.2)",
-          "& .card-glow-bar": {
-            opacity: 1,
-            transform: "scaleX(1)",
-          },
-          "& .arrow-icon": {
-            transform: "translateX(6px)",
-            color: "#10b981",
-          },
-          "& .avatar-container": {
-            borderColor: "rgba(16, 185, 129, 0.8)",
-            boxShadow: "0 0 20px rgba(16, 185, 129, 0.25)",
-            transform: "scale(1.05)",
-          },
+          borderColor: "primary.main",
+          "& .arrow-icon": { color: "#10b981" },
         },
       }}
     >
-      {/* Glow Bar */}
-      <Box
-        className="card-glow-bar"
-        sx={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          height: "4px",
-          background: "linear-gradient(90deg, #10b981 0%, #34d399 50%, #d946ef 100%)",
-          opacity: 0.7,
-          transform: "scaleX(0.95)",
-          transition: "all 0.4s cubic-bezier(0.16, 1, 0.3, 1)",
-        }}
-      />
-
       <CardActionArea
         onClick={() => onClick(profile.id)}
         aria-label={`Open applications for ${profile.name}`}
         sx={{
           flexGrow: 1,
-          p: 3,
-          pt: 4,
+          p: 2,
           display: "flex",
           flexDirection: "column",
           alignItems: "flex-start",
@@ -145,21 +112,25 @@ export function ProfileCard({ profile, onClick, onEdit, onDelete }: ProfileCardP
           "& .MuiCardActionArea-focusHighlight": {
             bgcolor: "transparent",
           },
+          // The focus highlight is hidden above, so keyboard users need an outline
+          "&.Mui-focusVisible": {
+            outline: "2px solid",
+            outlineColor: "primary.main",
+            outlineOffset: -2,
+          },
         }}
       >
         {/* Header */}
-        <Box sx={{ display: "flex", alignItems: "flex-start", width: "100%", mb: 2.5 }}>
+        <Box sx={{ display: "flex", alignItems: "flex-start", width: "100%", mb: 1.5 }}>
           <Box
             className="avatar-container"
             sx={{
               width: 52,
               height: 52,
               borderRadius: "50%",
-              background:
-                "linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(217, 70, 239, 0.05) 100%)",
+              bgcolor: "rgba(16, 185, 129, 0.12)",
               border: "2px solid rgba(16, 185, 129, 0.3)",
               color: "#10b981",
-              boxShadow: "0 0 16px rgba(16, 185, 129, 0.08)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -168,7 +139,7 @@ export function ProfileCard({ profile, onClick, onEdit, onDelete }: ProfileCardP
               fontFamily: '"Outfit", sans-serif',
               mr: 2,
               flexShrink: 0,
-              transition: "all 0.4s cubic-bezier(0.16, 1, 0.3, 1)",
+              transition: "transform 0.15s",
             }}
           >
             {initials}
@@ -202,7 +173,7 @@ export function ProfileCard({ profile, onClick, onEdit, onDelete }: ProfileCardP
                 sx={{
                   fontSize: 18,
                   color: "rgba(255, 255, 255, 0.3)",
-                  transition: "all 0.4s cubic-bezier(0.16, 1, 0.3, 1)",
+                  transition: "transform 0.15s",
                   flexShrink: 0,
                   mr: 0.5,
                 }}

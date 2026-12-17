@@ -67,8 +67,15 @@ export function NewJobDialog({ open, profileId, job, onClose }: NewJobDialogProp
     setForm({ ...form, [key]: e.target.value });
 
   const urlInvalid = !!form.url && !/^https?:\/\//i.test(form.url.trim());
+  const canSubmit = !saving && !!form.company.trim() && !!form.role.trim() && !urlInvalid;
+  // Keep a legacy status (not in the pipeline) selectable so the field is not blank
+  const statusOptions = (JOB_STATUSES as readonly string[]).includes(form.status)
+    ? JOB_STATUSES
+    : [...JOB_STATUSES, form.status];
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (e?: React.SyntheticEvent) => {
+    e?.preventDefault();
+    if (!canSubmit) return;
     try {
       setSaving(true);
       setDialogError(null);
@@ -77,7 +84,7 @@ export function NewJobDialog({ open, profileId, job, onClose }: NewJobDialogProp
         {
           method: isEdit ? "PUT" : "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(form),
+          body: JSON.stringify({ ...form, url: form.url.trim() }),
         },
       );
       const data = await res.json();
@@ -104,6 +111,7 @@ export function NewJobDialog({ open, profileId, job, onClose }: NewJobDialogProp
       fullWidth
       fullScreen={fullScreen}
       aria-labelledby="job-dialog-title"
+      slotProps={{ paper: { component: "form", onSubmit: handleSubmit } }}
     >
       <DialogTitle
         id="job-dialog-title"
@@ -161,7 +169,7 @@ export function NewJobDialog({ open, profileId, job, onClose }: NewJobDialogProp
                 value={form.status}
                 onChange={set("status")}
               >
-                {JOB_STATUSES.map((s) => (
+                {statusOptions.map((s) => (
                   <MenuItem key={s} value={s}>
                     {s}
                   </MenuItem>
@@ -205,12 +213,10 @@ export function NewJobDialog({ open, profileId, job, onClose }: NewJobDialogProp
         </Button>
         <Button
           variant="contained"
-          disabled={saving || !form.company.trim() || !form.role.trim() || urlInvalid}
-          onClick={handleSubmit}
+          type="submit"
+          disabled={!canSubmit}
           startIcon={saving ? <CircularProgress size={16} color="inherit" /> : undefined}
           sx={{
-            background: "linear-gradient(to right, #10b981 0%, #059669 100%)",
-            color: "#fff",
             fontWeight: 600,
           }}
         >

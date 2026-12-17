@@ -67,35 +67,37 @@ export default function ProfilesPage() {
     <Box>
       <Stack
         direction={{ xs: "column", sm: "row" }}
-        spacing={2}
-        sx={{ justifyContent: "space-between", alignItems: { xs: "stretch", sm: "center" }, mb: 2 }}
+        spacing={1}
+        sx={{
+          justifyContent: "space-between",
+          alignItems: { xs: "stretch", sm: "center" },
+          mb: 0.5,
+        }}
       >
         <Typography
-          variant="h4"
+          variant="h5"
           component="h1"
           sx={{
             fontWeight: 800,
             fontFamily: '"Outfit", sans-serif',
             color: "text.primary",
-            fontSize: { xs: "1.75rem", sm: "2.125rem" },
+            fontSize: { xs: "1.25rem", sm: "1.5rem" },
           }}
         >
           Base Profiles
         </Typography>
         <Button
+          size="small"
           variant="contained"
           startIcon={<AddIcon />}
           onClick={() => setCreateDialogOpen(true)}
-          sx={{
-            background: "linear-gradient(to right, #10b981 0%, #059669 100%)",
-            color: "#fff",
-          }}
+          sx={{}}
         >
           Create Profile
         </Button>
       </Stack>
 
-      <Typography variant="body1" color="text.secondary" sx={{ mb: 4 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
         Manage your foundational profiles. Select a profile to start tracking and tailoring job
         applications for it.
       </Typography>
@@ -103,7 +105,7 @@ export default function ProfilesPage() {
       {error && (
         <Alert
           severity="error"
-          sx={{ mb: 4 }}
+          sx={{ mb: 2 }}
           action={
             <Button color="inherit" size="small" onClick={fetchProfiles}>
               Retry
@@ -126,7 +128,7 @@ export default function ProfilesPage() {
         <Box
           sx={{
             textAlign: "center",
-            py: 8,
+            py: 4,
             px: 2,
             bgcolor: "background.paper",
             borderRadius: 2,

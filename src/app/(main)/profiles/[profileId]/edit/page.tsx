@@ -1,12 +1,30 @@
 "use client";
 
 import React, { useState, useEffect, use, useCallback, useRef } from "react";
-import { Box, Typography, Alert, Stack, IconButton, Skeleton, Button } from "@mui/material";
+import {
+  Box,
+  Typography,
+  Alert,
+  Stack,
+  IconButton,
+  Skeleton,
+  Button,
+  ToggleButton,
+  ToggleButtonGroup,
+} from "@mui/material";
+import dynamic from "next/dynamic";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { useRouter } from "next/navigation";
 import { CVData } from "@/lib/types";
 import CVWizard, { WizardData } from "@/components/cv/CVWizard";
 import { Toast, ToastState } from "@/components/cv/Toast";
+import { AIChatAssistant } from "../jobs/[jobId]/cv/_components/AIChatAssistant";
+
+// react-pdf is browser-only
+const PreviewStep = dynamic(() => import("@/components/cv/wizard/PreviewStep"), {
+  ssr: false,
+  loading: () => <Skeleton variant="rounded" height={480} />,
+});
 
 /* --------- Page Component --------- */
 
@@ -19,8 +37,14 @@ export default function ProfileEditPage({ params }: { params: Promise<{ profileI
   const [loadError, setLoadError] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [view, setView] = useState<"preview" | "edit">("preview");
+  // Bumped when the AI rewrites the CV, to remount the wizard with the new data
+  const [version, setVersion] = useState(0);
+  const [current, setCurrent] = useState<WizardData | null>(null);
   // JSON of the last saved data; the wizard's first onChange (normalized initial data) seeds it
   const savedJson = useRef<string | null>(null);
+  // JSON of the wizard's current data, so a save finishing mid-typing does not clear newer edits
+  const latestJson = useRef<string | null>(null);
 
   const [wizardData, setWizardData] = useState<WizardData>({
     name: "",
@@ -61,6 +85,8 @@ export default function ProfileEditPage({ params }: { params: Promise<{ profileI
               cvData = JSON.parse(profile.parsedProfileJson);
             } catch (e) {
               console.error("Failed to parse profile JSON", e);
+              setLoadError("This profile's saved data is corrupted and cannot be edited.");
+              return;
             }
           }
 
@@ -85,16 +111,30 @@ export default function ProfileEditPage({ params }: { params: Promise<{ profileI
 
   const handleChange = useCallback((d: WizardData) => {
     const json = JSON.stringify(d);
+    latestJson.current = json;
+    setCurrent(d);
     if (savedJson.current === null) savedJson.current = json;
     setDirty(json !== savedJson.current);
   }, []);
 
-  // Warn before leaving the page with unsaved edits
+  // Warn before leaving the page with unsaved edits: tab close/reload, and in-app links
+  // (client-side navigation skips beforeunload, e.g. the AppBar logo)
   useEffect(() => {
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    const guardLinks = (e: MouseEvent) => {
+      const link = (e.target as Element | null)?.closest?.("a[href]");
+      if (link && !window.confirm("You have unsaved changes. Leave anyway?")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
+    document.addEventListener("click", guardLinks, true);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      document.removeEventListener("click", guardLinks, true);
+    };
   }, [dirty]);
 
   const handleSave = async (updatedData: WizardData) => {
@@ -116,7 +156,7 @@ export default function ProfileEditPage({ params }: { params: Promise<{ profileI
       const data = await res.json();
       if (res.ok && data.success) {
         savedJson.current = JSON.stringify(updatedData);
-        setDirty(false);
+        setDirty(latestJson.current !== null && latestJson.current !== savedJson.current);
         setToast({ message: "Profile saved", severity: "success" });
       } else {
         setToast({ message: data.error || "Failed to save profile", severity: "error" });
@@ -129,14 +169,28 @@ export default function ProfileEditPage({ params }: { params: Promise<{ profileI
     }
   };
 
+  // The AI already saved this CV server-side: replace local state and reset the dirty baseline
+  const handleAiCvUpdate = useCallback((cv: CVData) => {
+    setWizardData((prev) => ({ ...prev, ...cv }));
+    savedJson.current = null;
+    setDirty(false);
+    setVersion((v) => v + 1);
+  }, []);
+
+  // Persist unsaved manual edits so the server-side assistant sees the latest CV
+  const flushSave = useCallback(async () => {
+    if (!dirty || !latestJson.current) return;
+    await handleSave(JSON.parse(latestJson.current) as WizardData);
+  }, [dirty]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const goBack = () => {
     if (dirty && !window.confirm("You have unsaved changes. Leave anyway?")) return;
     router.push(`/profiles/${profileId}/jobs`);
   };
 
   return (
-    <Box sx={{ pb: 4 }}>
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
+    <Box sx={{ pb: 1 }}>
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1 }}>
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           <IconButton
             onClick={goBack}
@@ -145,7 +199,7 @@ export default function ProfileEditPage({ params }: { params: Promise<{ profileI
           >
             <ArrowBackIcon fontSize="small" />
           </IconButton>
-          <Typography variant="h5" component="h1" sx={{ fontWeight: 800, color: "text.primary" }}>
+          <Typography variant="h6" component="h1" sx={{ fontWeight: 800, color: "text.primary" }}>
             Edit Profile
           </Typography>
           {dirty && (
@@ -174,15 +228,66 @@ export default function ProfileEditPage({ params }: { params: Promise<{ profileI
           {loadError}
         </Alert>
       ) : (
-        <CVWizard
-          key={profileId}
-          initialData={wizardData}
-          onSave={handleSave}
-          onChange={handleChange}
-          saving={saving}
-          showMetadataStep={true}
-          title=""
-        />
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: { xs: "column", md: "row" },
+            gap: 2,
+            height: { md: "calc(100vh - 160px)" },
+          }}
+        >
+          <Box
+            sx={{
+              width: { md: 380 },
+              flexShrink: 0,
+              height: { xs: 520, md: "100%" },
+              display: "flex",
+              flexDirection: "column",
+            }}
+          >
+            <AIChatAssistant
+              profileId={profileId}
+              onCvUpdate={handleAiCvUpdate}
+              beforeSend={flushSave}
+            />
+          </Box>
+          <Box
+            sx={{
+              flex: 1,
+              minWidth: 0,
+              display: "flex",
+              flexDirection: "column",
+              minHeight: { xs: 600, md: 0 },
+            }}
+          >
+            <ToggleButtonGroup
+              exclusive
+              size="small"
+              value={view}
+              onChange={(_, v) => v && setView(v)}
+              sx={{ mb: 2 }}
+            >
+              <ToggleButton value="preview">Preview</ToggleButton>
+              <ToggleButton value="edit">Edit form</ToggleButton>
+            </ToggleButtonGroup>
+            <Box sx={{ display: view === "edit" ? "block" : "none", overflowY: "auto", flex: 1 }}>
+              <CVWizard
+                key={`${profileId}-${version}`}
+                initialData={wizardData}
+                onSave={handleSave}
+                onChange={handleChange}
+                saving={saving}
+                showMetadataStep={true}
+                title=""
+              />
+            </Box>
+            {view === "preview" && (
+              <Box sx={{ flex: 1, minHeight: 0 }}>
+                <PreviewStep key={version} data={current ?? wizardData} fill />
+              </Box>
+            )}
+          </Box>
+        </Box>
       )}
 
       <Toast toast={toast} onClose={() => setToast(null)} />

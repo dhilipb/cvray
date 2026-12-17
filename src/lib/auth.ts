@@ -1,7 +1,13 @@
-import { randomBytes, scryptSync, timingSafeEqual } from "crypto";
+import { randomBytes, scrypt, timingSafeEqual } from "crypto";
+import { promisify } from "util";
 import { NextAuthOptions, Session, getServerSession } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
+import { createRateLimiter } from "@/lib/rateLimit";
+
+const scryptAsync = promisify(scrypt) as (pw: string, salt: string, len: number) => Promise<Buffer>;
+// 10 failed-or-not attempts per username per 15 min blunts password guessing
+const isLoginRateLimited = createRateLimiter(10, 15 * 60 * 1000);
 
 /* --------- Auth Configuration --------- */
 
@@ -25,10 +31,13 @@ export const authOptions: NextAuthOptions = {
       },
       async authorize(credentials) {
         if (!credentials?.username || !credentials.password) return null;
-        const user = await prisma.user.findUnique({
-          where: { username: credentials.username.trim().toLowerCase() },
-        });
-        if (!user?.passwordHash || !verifyPassword(credentials.password, user.passwordHash)) {
+        const username = credentials.username.trim().toLowerCase();
+        if (isLoginRateLimited(username)) throw new Error("Too many attempts, try again later");
+        const user = await prisma.user.findUnique({ where: { username } });
+        if (
+          !user?.passwordHash ||
+          !(await verifyPassword(credentials.password, user.passwordHash))
+        ) {
           return null;
         }
         return { id: user.id, name: user.username };
@@ -59,16 +68,17 @@ export const authOptions: NextAuthOptions = {
 /* --------- Passwords --------- */
 
 // scrypt from node:crypto, stored as "salt:hash" (hex)
-export function hashPassword(password: string): string {
+// Async so a burst of logins does not block the event loop
+export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16).toString("hex");
-  return `${salt}:${scryptSync(password, salt, 64).toString("hex")}`;
+  return `${salt}:${(await scryptAsync(password, salt, 64)).toString("hex")}`;
 }
 
-function verifyPassword(password: string, stored: string): boolean {
+async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const [salt, hash] = stored.split(":");
   if (!salt || !hash) return false;
   const expected = Buffer.from(hash, "hex");
-  const actual = scryptSync(password, salt, expected.length);
+  const actual = await scryptAsync(password, salt, expected.length);
   return timingSafeEqual(actual, expected);
 }
 

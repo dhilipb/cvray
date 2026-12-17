@@ -175,8 +175,8 @@ const JobDetailsTab = ({
   };
 
   return (
-    <Box sx={{ p: { xs: 2, md: 4 }, width: "100%", maxWidth: "1000px", color: "text.primary" }}>
-      <Typography variant="h5" sx={{ mb: 4, fontWeight: 600 }}>
+    <Box sx={{ p: { xs: 1.5, md: 2 }, width: "100%", maxWidth: "1000px", color: "text.primary" }}>
+      <Typography variant="h6" sx={{ mb: 1, fontWeight: 600 }}>
         Edit Job Details
       </Typography>
       <Grid container spacing={3}>
