@@ -23,13 +23,11 @@ export interface ProfileOption {
 interface JobFormFieldsProps {
   form: JobFormValues;
   isEdit: boolean;
-  extracting: boolean;
   urlInvalid: boolean;
   selectedProfileId: string;
   profiles?: ProfileOption[];
   onProfileChange: (id: string) => void;
   onChange: (key: keyof JobFormValues, value: string) => void;
-  onPasteJd: (text: string) => void;
 }
 
 /* --------- JobFormFields Component --------- */
@@ -37,13 +35,11 @@ interface JobFormFieldsProps {
 export function JobFormFields({
   form,
   isEdit,
-  extracting,
   urlInvalid,
   selectedProfileId,
   profiles,
   onProfileChange,
   onChange,
-  onPasteJd,
 }: JobFormFieldsProps) {
   const statusOptions = (JOB_STATUSES as readonly string[]).includes(form.status)
     ? JOB_STATUSES
@@ -132,12 +128,7 @@ export function JobFormFields({
         placeholder="Paste the job description to tailor a role-specific copy of your Base CV..."
         value={form.jobDescription}
         onChange={(e) => onChange("jobDescription", e.target.value)}
-        onPaste={(e) => onPasteJd(e.clipboardData.getData("text"))}
-        helperText={
-          extracting
-            ? "Reading company and job title..."
-            : "Your Base CV stays untouched — this application gets its own tailored copy."
-        }
+        helperText="Your Base CV stays untouched — this application gets its own tailored copy."
       />
 
       <TextField

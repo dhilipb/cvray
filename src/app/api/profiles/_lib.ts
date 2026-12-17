@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { createRateLimiter } from "@/lib/rateLimit";
 import { getJob, getProfile } from "@/lib/store";
 import type { CVData, Profile, StoredProfile } from "@/lib/types";
 
@@ -68,9 +67,5 @@ export function createStarterCv(name: string, summary = ""): CVData {
     certifications: [],
   };
 }
-
-/* --------- Rate Limiting --------- */
-
-export const isAiRateLimited = createRateLimiter(20, 60 * 60 * 1000);
 
 export * from "./_schemas";

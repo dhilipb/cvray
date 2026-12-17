@@ -17,7 +17,7 @@ Always start with `cvray context` when the user refers to "this CV", "this job",
 ### Base CV & Per-Job Workflow
 
 1. **Profiles hold Base CVs** (`data/profiles/<id>.json`).
-2. **Uploaded raw CVs** (PDFs, text, etc.) are always saved under `data/uploads/`. When `GEMINI_API_KEY` is missing or rejected during upload, CVRay creates the profile and automatically hands the uploaded file path to the configured AI CLI dock so you can extract structured `CVData` JSON and persist it with `cvray cv set --profile <id> --stdin` (or `--file <cv.json>`).
+2. **Uploaded raw CVs** (PDFs, text, etc.) are always saved under `data/uploads/`. On upload, CVRay creates the profile and automatically hands the uploaded file path to the configured AI CLI dock so you can extract structured `CVData` JSON and persist it with `cvray cv set --profile <id> --stdin` (or `--file <cv.json>`).
 3. **Job applications snapshot the Base CV**: `cvray job create` (and the UI) automatically copies `profile.parsedProfileJson` into the new job's `tweakedCvJson`, giving every application an independent editable CV with one-click reset back to Base CV.
 
 ### Key CLI Commands
@@ -59,7 +59,7 @@ cvray cv reset [--job <jobId>] [--json]
 - All data is stored locally as plain JSON files under `data/`:
   - `data/profiles/<id>.json` — Base CV profiles (`StoredProfile`)
   - `data/jobs/<id>.json` — Job applications & per-job `tweakedCvJson` (`StoredJob`)
-  - `data/uploads/` — Uploaded raw CV files (PDF, TXT, etc.) saved on every upload for Gemini parsing or automatic AI CLI handoff
+  - `data/uploads/` — Uploaded raw CV files (PDF, TXT, etc.) saved on every upload for automatic AI CLI handoff
   - `data/settings.json` — Global AI CLI setting (`claude`, `gemini`, `agy`, or `shell`) managed via `/api/settings` and the **Global AI Setting** dialog
   - `data/.context.json` — Active UI route, profile, and job synced from the browser
 - Any edit to `data/` (via `cvray` CLI or direct file edit) triggers an automatic Server-Sent Events (SSE) refresh via `/api/events`, updating the open UI immediately.
@@ -84,5 +84,5 @@ You can edit CVRay's own codebase directly with live reload:
 - **Exports:** Prefer named exports; avoid `export default` where possible.
 - **Navigation comments:** Use separator comment blocks like `/* --------- Something --------- */`.
 - **Types:** Keep shared types in `src/lib/types/`. Strict TypeScript: zero `any`, zero unused vars, zero deprecated APIs.
-- **AI:** Use Google Gemini (`@ai-sdk/google`) for in-app AI tasks.
+- **AI:** No in-app AI SDKs or API keys; all AI work runs through the embedded AI CLI dock.
 - **Verification:** Run `pnpm check-all` (lint + type-check + prettier check) before finishing code changes.

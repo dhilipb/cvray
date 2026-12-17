@@ -5,7 +5,7 @@ A local-first Next.js workspace for managing Base CV profiles, per-job tailored 
 ## Architecture & Highlights
 
 - **Zero-Setup Local Storage:** All profiles, job applications, uploaded CVs, global AI settings (`data/settings.json`), and active UI context live as plain JSON files under `data/`. No PostgreSQL, no OAuth, and no login gate.
-- **Base CV -> Per-Job Tailoring:** Upload an initial CV (PDF/TXT) to create a Base Profile. Raw uploads are always saved in `data/uploads/`, parsed with Gemini when `GEMINI_API_KEY` is configured, or automatically handed off to the embedded AI CLI when `GEMINI_API_KEY` is missing or rejected. Every new job application automatically snapshots that Base CV into its own independent editable copy (`tweakedCvJson`), with one-click reset back to Base CV.
+- **Base CV -> Per-Job Tailoring:** Upload an initial CV (PDF/TXT) to create a Base Profile. Raw uploads are always saved in `data/uploads/`, automatically handed off to the embedded AI CLI for parsing. Every new job application automatically snapshots that Base CV into its own independent editable copy (`tweakedCvJson`), with one-click reset back to Base CV.
 - **Embedded AI Terminal Dock:** Minimal right-side **AI** dock (`Cmd/Ctrl + J` to toggle) powered by xterm.js + `/ws/terminal` PTY bridge. Pick your preferred engine (**Claude**, **Gemini**, **Agy**, or **Shell**) in the **Global AI Setting** dialog (`data/settings.json`, `/api/settings`). `cvray` is automatically on `PATH`.
 - **Live UI Sync (SSE):** Any change made via the `cvray` CLI or direct edits to `data/` streams through `/api/events` and refreshes the browser live.
 - **PDF Preview & Export:** 4 clean `@react-pdf/renderer` templates (`modern`, `minimalist`, `professional`, `creative`) and 6 color themes (`emerald`, `blue`, `violet`, `amber`, `rose`, `slate`), with custom section order, visibility, headings, and custom sections.
@@ -18,7 +18,7 @@ A local-first Next.js workspace for managing Base CV profiles, per-job tailored 
 - **Storage:** Local atomic JSON store (`data/profiles/*.json`, `data/jobs/*.json`, `data/uploads/`, `data/settings.json`)
 - **UI & Terminal:** Material UI (MUI), `@xterm/xterm`
 - **PDF Rendering:** `@react-pdf/renderer`
-- **AI:** Google Gemini (`@ai-sdk/google`) via Vercel AI SDK (optional, for in-app CV parsing)
+- **AI:** Embedded AI CLI dock (Claude, Gemini, Agy, or Shell); no API keys required
 - **Language:** TypeScript (strict ESLint, deprecation checks, Prettier)
 
 ## Getting Started
@@ -29,11 +29,11 @@ A local-first Next.js workspace for managing Base CV profiles, per-job tailored 
 pnpm install
 ```
 
-2. (Optional) Configure environment variables if you want in-app Gemini CV parsing:
+2. (Optional) Configure environment variables:
 
 ```bash
 cp .env.example .env
-# Set GEMINI_API_KEY in .env
+# Edit .env (e.g. CVRAY_DATA_DIR, PORT)
 ```
 
 3. Start the workspace:
@@ -56,7 +56,7 @@ Press **`Cmd + J`** (macOS) or **`Ctrl + J`** (Windows/Linux) on any page to ope
 
 - The dock header stays minimal (**AI** title + active engine badge + quick actions). Click the engine badge or gear icon to open the **Global AI Setting** dialog (`data/settings.json`, `/api/settings`) and pick **Claude**, **Gemini**, **Agy**, or **Shell**.
 - `bin/` is preloaded on `PATH`, so `cvray` works immediately without `./bin/`.
-- When you upload a Base CV without a working `GEMINI_API_KEY`, CVRay saves the raw file under `data/uploads/` and automatically hands the file path to your configured AI CLI to parse and save via `cvray cv set`.
+- When you upload a Base CV CVRay saves the raw file under `data/uploads/` and automatically hands the file path to your configured AI CLI to parse and save via `cvray cv set`.
 - The browser syncs your current page, profile, and job to `data/.context.json` so agents running `cvray context` immediately know what you are viewing.
 
 ## `cvray` CLI Reference

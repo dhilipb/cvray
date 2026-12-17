@@ -22,5 +22,5 @@ COPY --from=builder --chown=node:node /app/.next ./.next
 
 USER node
 EXPOSE 3000
-# Secrets (DATABASE_URL, NEXTAUTH_SECRET, NEXTAUTH_URL, GOOGLE_*, GEMINI_API_KEY) come from the runtime environment, never the image
+# Secrets (DATABASE_URL, NEXTAUTH_SECRET, NEXTAUTH_URL, GOOGLE_*) come from the runtime environment, never the image
 CMD ["sh", "-c", "pnpm exec prisma db push && pnpm start"]

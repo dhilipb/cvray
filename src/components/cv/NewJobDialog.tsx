@@ -46,7 +46,6 @@ export function NewJobDialog({ open, profileId, profiles, job, onClose }: NewJob
   const [saving, setSaving] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [form, setForm] = useState<JobFormValues>(EMPTY_FORM);
-  const [extracting, setExtracting] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -65,31 +64,6 @@ export function NewJobDialog({ open, profileId, profiles, job, onClose }: NewJob
         : EMPTY_FORM,
     );
   }, [open, job, profileId]);
-
-  const extractFromJd = async (jobDescription: string) => {
-    if (isEdit || form.company || form.role || !jobDescription.trim() || !selectedProfileId) return;
-    setExtracting(true);
-    try {
-      const res = await fetch(`/api/profiles/${selectedProfileId}/jobs/extract`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jobDescription }),
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setForm((prev) => ({
-          ...prev,
-          jobDescription,
-          company: prev.company || data.company,
-          role: prev.role || data.role,
-        }));
-      }
-    } catch {
-      // Best-effort extraction
-    } finally {
-      setExtracting(false);
-    }
-  };
 
   const urlInvalid = Boolean(form.url && !/^https?:\/\//i.test(form.url.trim()));
   const canSubmit =
@@ -148,13 +122,11 @@ export function NewJobDialog({ open, profileId, profiles, job, onClose }: NewJob
         <JobFormFields
           form={form}
           isEdit={isEdit}
-          extracting={extracting}
           urlInvalid={urlInvalid}
           selectedProfileId={selectedProfileId}
           profiles={profiles}
           onProfileChange={setSelectedProfileId}
           onChange={(k, v) => setForm((prev) => ({ ...prev, [k]: v }))}
-          onPasteJd={(text) => void extractFromJd(text)}
         />
       </DialogContent>
 

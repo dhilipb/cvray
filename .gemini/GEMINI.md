@@ -7,7 +7,7 @@ CVRay is a local-first Next.js workspace for managing Base CV profiles, per-job 
 - **Local File Store (`data/`):** Zero database or auth setup required. No NextAuth, no OAuth, no landing/login gate. Root `/` routes directly into the workspace.
   - `data/profiles/*.json` — Base CV profiles (`StoredProfile`).
   - `data/jobs/*.json` — Job applications (`StoredJob`), each snapshotting its Base CV into `tweakedCvJson` on creation so every application has an independent editable CV.
-  - `data/uploads/` — Uploaded raw CV files (PDF, TXT, etc.) saved on every upload, with automatic AI CLI handoff when `GEMINI_API_KEY` is missing or rejected.
+  - `data/uploads/` — Uploaded raw CV files (PDF, TXT, etc.) saved on every upload, with automatic AI CLI handoff.
   - `data/settings.json` — Global AI CLI engine selection (`claude`, `gemini`, `agy`, or `shell`) persisted via `/api/settings`.
   - `data/.context.json` — Active UI page, `profileId`, and `jobId` synced from the browser.
 - **Live SSE Sync:** File writes under `data/` emit change events over `/api/events`, refreshing the UI automatically whenever `cvray` CLI or an agent modifies data.
@@ -31,7 +31,7 @@ Entrypoint: `bin/cvray` -> `src/cli/index.ts`. Reuses `@/lib/store`, `@/lib/cv/m
 - **PDF Generation (`@react-pdf/renderer`):** 4 customizable templates (`modern`, `minimalist`, `professional`, `creative`) and 6 color themes (`emerald`, `blue`, `violet`, `amber`, `rose`, `slate`) in `src/components/cv/templates/`.
 - **Dynamic Sections:** Section ordering (`sectionsOrder`), visibility (`hiddenSections`), custom headings (`sectionLabels`), custom sections (`customSections`), and experience page breaks (`break`).
 - **ATS Matching (`src/lib/cv/ats.ts`):** Local keyword extraction and match scoring against job descriptions.
-- **In-App AI:** Uses Google Gemini (`@ai-sdk/google`) via Vercel AI SDK (`GEMINI_API_KEY`) for multi-modal CV parsing.
+- **In-App AI:** None. No API keys or AI SDKs; all AI work runs through the embedded AI CLI dock.
 
 ## Key Directories
 

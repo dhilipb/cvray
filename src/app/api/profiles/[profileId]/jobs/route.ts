@@ -1,18 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { generateText } from "ai";
-import { clientIp } from "@/lib/rateLimit";
 import { createJob, listJobs } from "@/lib/store";
 import type { StoredJob } from "@/lib/types";
-import {
-  findProfile,
-  isAiRateLimited,
-  jobCreateSchema,
-  jsonError,
-  parseBody,
-  serverError,
-} from "../../_lib";
-import { extractCompanyRole } from "../../_extract";
+import { findProfile, jobCreateSchema, jsonError, parseBody, serverError } from "../../_lib";
 
 /* --------- Helpers --------- */
 
@@ -29,37 +18,6 @@ function urlHost(url?: string | null): string | null {
 function stripTailoredCv(job: StoredJob): Omit<StoredJob, "tweakedCvJson"> {
   const { tweakedCvJson: _omitted, ...summary } = job;
   return summary;
-}
-
-async function generateCoverLetter(
-  apiKey: string,
-  jobDescription: string,
-  promptCv: Record<string, unknown>,
-): Promise<string> {
-  const google = createGoogleGenerativeAI({ apiKey });
-  const prompt = `You are an expert career coach and cover letter writer.
-Based on the following Job Description and the User's CV, generate a highly tailored, professional cover letter.
-The cover letter should be comprehensive, highlighting the user's most relevant experiences and skills that align with the job requirements.
-
-Important formatting rules:
-- Do NOT include the header (name, contact info, date) as that is already rendered by the PDF template.
-- Start directly with a professional greeting like "Dear Hiring Team," or "Dear Hiring Manager,".
-- End with a professional sign-off and the user's name.
-- Bold key terms, skills, and metrics in the cover letter (e.g., **9 years of experience**, **product delivery**, **Selenium automation**) to make them stand out, just like in modern cover letters. Use markdown **bolding** for this.
-- Keep it to 4-5 well-crafted paragraphs.
-- Ensure the tone is confident, professional, and directly addresses the needs mentioned in the job description.
-
-Job Description:
-${jobDescription}
-
-User CV:
-${JSON.stringify(promptCv)}`;
-
-  const { text } = await generateText({
-    model: google("gemini-2.5-flash"),
-    prompt,
-  });
-  return text;
 }
 
 /* --------- List Jobs for Profile --------- */
@@ -100,40 +58,11 @@ export async function POST(req: NextRequest, { params }: Params) {
     let company = parsed.data.company ?? "";
     let role = parsed.data.role ?? "";
 
-    const geminiKey = process.env.GEMINI_API_KEY?.trim() || "";
-    const rateKey = clientIp(req.headers);
-
-    if ((!company || !role) && jobDescription?.trim() && geminiKey && !isAiRateLimited(rateKey)) {
-      try {
-        const found = await extractCompanyRole(jobDescription);
-        company ||= found.company;
-        role ||= found.role;
-      } catch (e) {
-        console.error("Extract Company/Role Error:", e);
-      }
-    }
     if (!company) company = urlHost(url) ?? "Unknown company";
     if (!role) role = "Untitled role";
 
     // Always clone the Base CV so every job position starts with its own independent copy.
-    let tweakedCvJson: string | null = profile.parsedProfileJson || null;
-
-    const shouldGenerateCoverLetter =
-      Boolean(geminiKey) && Boolean(jobDescription?.trim()) && Boolean(profile.parsedProfileJson);
-
-    if (shouldGenerateCoverLetter) {
-      if (isAiRateLimited(rateKey)) {
-        return jsonError("Too many AI requests, try again later", 429);
-      }
-      try {
-        const cvData = JSON.parse(profile.parsedProfileJson) as Record<string, unknown>;
-        const { fullText: _fullText, ...promptCv } = cvData;
-        cvData.coverLetter = await generateCoverLetter(geminiKey, jobDescription!.trim(), promptCv);
-        tweakedCvJson = JSON.stringify(cvData);
-      } catch (aiError) {
-        console.error("AI Cover Letter Generation Error:", aiError);
-      }
-    }
+    const tweakedCvJson: string | null = profile.parsedProfileJson || null;
 
     const job = await createJob({
       userProfileId: profileId,
