@@ -11,16 +11,19 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   // Match the /cv segment exactly; ids may contain "cv" as a substring
   const isWide = /\/(edit|jobs)$/.test(pathname ?? "");
   const isFullWidth = /\/cv(\/|$)/.test(pathname ?? "");
+  // Edit page is a full-height split pane: the page itself scrolls nothing, panes scroll inside
+  const isEdit = /\/edit$/.test(pathname ?? "");
+  const fixedHeight = isFullWidth || isEdit;
 
   return (
     <Box
       sx={{
         display: "flex",
-        height: isFullWidth ? "100vh" : "auto",
+        height: fixedHeight ? "100vh" : "auto",
         minHeight: "100vh",
         bgcolor: "background.default",
         flexDirection: "column",
-        overflow: isFullWidth ? "hidden" : "auto",
+        overflow: fixedHeight ? "hidden" : "auto",
       }}
     >
       {!isFullWidth && (
@@ -57,16 +60,17 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
         component="main"
         sx={{
           flexGrow: 1,
-          display: isFullWidth ? "flex" : "block",
+          display: fixedHeight ? "flex" : "block",
           flexDirection: "column",
           // px/pb, not p: a responsive `p` media rule would override `pt` and slide content under the AppBar
           px: isFullWidth ? 0 : isWide ? { xs: 1, sm: 1.5 } : { xs: 1.5, sm: 2 },
+          minHeight: 0,
           pb: isFullWidth ? 0 : isWide ? { xs: 1, sm: 1.5 } : { xs: 1.5, sm: 2 },
           pt: isFullWidth ? 0 : 7, // Offset for the fixed AppBar only if it's shown
           maxWidth: isFullWidth || isWide ? "100%" : "1200px",
           width: "100%",
           mx: "auto",
-          overflow: isFullWidth ? "hidden" : "visible",
+          overflow: fixedHeight ? "hidden" : "visible",
         }}
       >
         {children}

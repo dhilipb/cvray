@@ -195,7 +195,7 @@ export default function ProfileEditPage({ params }: { params: Promise<{ profileI
   };
 
   return (
-    <Box sx={{ pb: 1 }}>
+    <Box sx={{ height: "100%", display: "flex", flexDirection: "column", minHeight: 0 }}>
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1 }}>
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           <IconButton
@@ -206,7 +206,13 @@ export default function ProfileEditPage({ params }: { params: Promise<{ profileI
             <ArrowBackIcon fontSize="small" />
           </IconButton>
           <Typography variant="h6" component="h1" sx={{ fontWeight: 800, color: "text.primary" }}>
-            Edit Profile
+            Edit CV
+            {wizardData.profileName && (
+              <Box component="span" sx={{ color: "text.secondary", fontWeight: 400 }}>
+                {" "}
+                · {wizardData.profileName}
+              </Box>
+            )}
           </Typography>
           {dirty && (
             <Typography variant="caption" color="warning.main">
@@ -239,7 +245,9 @@ export default function ProfileEditPage({ params }: { params: Promise<{ profileI
             display: "flex",
             flexDirection: { xs: "column", md: "row" },
             gap: 2,
-            height: { md: "calc(100vh - 160px)" },
+            flex: 1,
+            minHeight: 0,
+            overflowY: { xs: "auto", md: "visible" }, // stacked panes on mobile scroll as one
           }}
         >
           <Box
