@@ -15,11 +15,11 @@ export const COLOR_THEMES: Record<string, ColorPalette> = {
     accentBg: "#d1fae5",
   },
   blue: {
-    primary: "#1e3a8a",
-    primaryLight: "#1e40af",
+    primary: "#2b6cb0",
+    primaryLight: "#2c5282",
     primaryDark: "#1e293b",
     primaryText: "#0f172a",
-    accentBg: "#dbeafe",
+    accentBg: "#ebf8ff",
   },
   violet: {
     primary: "#5b21b6",
@@ -53,4 +53,4 @@ export const COLOR_THEMES: Record<string, ColorPalette> = {
 
 export type ThemeId = keyof typeof COLOR_THEMES;
 
-export const DEFAULT_THEME: ThemeId = "emerald";
+export const DEFAULT_THEME: ThemeId = "blue";

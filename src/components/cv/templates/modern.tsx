@@ -16,7 +16,7 @@ const baseStyles = StyleSheet.create({
     padding: 40,
     fontFamily: "Inter",
     fontSize: 10,
-    color: "#333333",
+    color: "#2d3748",
     lineHeight: 1.5,
   },
   header: {
@@ -50,12 +50,12 @@ const baseStyles = StyleSheet.create({
     flexWrap: "wrap",
     justifyContent: "flex-end",
     fontSize: 9,
-    color: "#666666",
+    color: "#718096",
     maxWidth: "55%",
   },
   contactItem: {
     marginLeft: 10,
-    color: "#666666",
+    color: "#718096",
     textDecoration: "underline",
   },
   contactPlain: {
@@ -81,21 +81,22 @@ const baseStyles = StyleSheet.create({
   },
   summaryText: {
     fontSize: 10,
-    color: "#333333",
+    color: "#2d3748",
     lineHeight: 1.6,
   },
   skillsContainer: {
     borderTopWidth: 1,
-    borderTopColor: "#eeeeee",
+    borderTopColor: "#e2e8f0",
     borderBottomWidth: 1,
-    borderBottomColor: "#eeeeee",
+    borderBottomColor: "#e2e8f0",
     marginTop: 4,
   },
   skillRow: {
     flexDirection: "row",
     paddingVertical: 6,
+    paddingHorizontal: 8,
     borderBottomWidth: 1,
-    borderBottomColor: "#eeeeee",
+    borderBottomColor: "#e2e8f0",
   },
   skillName: {
     width: "25%",
@@ -105,7 +106,7 @@ const baseStyles = StyleSheet.create({
   },
   skillItems: {
     width: "75%",
-    color: "#444444",
+    color: "#2d3748",
     fontSize: 9,
   },
   expBlock: {
@@ -119,17 +120,17 @@ const baseStyles = StyleSheet.create({
   },
   expRole: {
     fontWeight: 700,
-    color: "#222222",
+    color: "#1a1a2e",
     fontSize: 11,
     flex: 1,
     paddingRight: 8,
   },
   expDates: {
-    color: "#888888",
+    color: "#a0aec0",
     fontSize: 9,
   },
   expCompany: {
-    color: "#888888",
+    color: "#718096",
     fontWeight: 700,
     fontSize: 10,
     marginBottom: 6,
@@ -140,7 +141,7 @@ const baseStyles = StyleSheet.create({
   expClientLabel: {
     fontStyle: "italic",
     fontWeight: 400,
-    color: "#666666",
+    color: "#718096",
   },
   bulletRow: {
     flexDirection: "row",
@@ -156,7 +157,7 @@ const baseStyles = StyleSheet.create({
   bulletText: {
     flex: 1,
     fontSize: 9.5,
-    color: "#333333",
+    color: "#2d3748",
     lineHeight: 1.5,
   },
   boldText: {
@@ -167,7 +168,7 @@ const baseStyles = StyleSheet.create({
   },
   eduDegree: {
     fontWeight: 700,
-    color: "#222222",
+    color: "#1a1a2e",
     fontSize: 10,
     marginBottom: 2,
   },
@@ -177,7 +178,7 @@ const baseStyles = StyleSheet.create({
     fontSize: 9,
   },
   eduDetails: {
-    color: "#666666",
+    color: "#718096",
     fontSize: 9,
     marginTop: 2,
   },
@@ -279,6 +280,7 @@ export const ModernCV = ({ data, colors }: { data: CVData; colors?: ColorPalette
                   style={[
                     baseStyles.skillRow,
                     idx === data.skills!.length - 1 ? { borderBottomWidth: 0 } : {},
+                    { backgroundColor: idx % 2 === 0 ? "#f7fafc" : c.accentBg },
                   ]}
                 >
                   <Text style={[baseStyles.skillName, { color: c.primary }]}>{skill.name}</Text>
@@ -436,7 +438,7 @@ export const ModernCoverLetter = ({
       <Page size="A4" style={baseStyles.page}>
         <DocumentHeader data={data} colors={c} />
         <View style={{ marginTop: 24 }}>
-          <Text style={{ fontSize: 11, lineHeight: 1.8, color: "#333333" }}>
+          <Text style={{ fontSize: 11, lineHeight: 1.8, color: "#2d3748" }}>
             {content || DEFAULT_COVER_LETTER(data.name)}
           </Text>
         </View>
