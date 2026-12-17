@@ -13,6 +13,8 @@ import {
   useTheme,
 } from "@mui/material";
 import { TOKENS } from "@/theme";
+import { useTerminal } from "@/components/terminal/TerminalContext";
+import { buildNewJobPrompt } from "./jobAiPrompt";
 import type { Job } from "./jobUtils";
 import { JobFormFields, type JobFormValues, type ProfileOption } from "./JobFormFields";
 
@@ -41,6 +43,7 @@ export function NewJobDialog({ open, profileId, profiles, job, onClose }: NewJob
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
   const isEdit = Boolean(job);
+  const { sendCommand } = useTerminal();
 
   const [selectedProfileId, setSelectedProfileId] = useState(profileId);
   const [saving, setSaving] = useState(false);
@@ -88,6 +91,8 @@ export function NewJobDialog({ open, profileId, profiles, job, onClose }: NewJob
       });
       const data = await res.json();
       if (res.ok && data.success) {
+        const prompt = isEdit ? null : buildNewJobPrompt(data.job.id, form);
+        if (prompt) sendCommand(prompt);
         onClose(true, data.job, selectedProfileId);
       } else {
         setDialogError(data.error || `Failed to ${isEdit ? "update" : "create"} application`);
