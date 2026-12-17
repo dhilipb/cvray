@@ -4,6 +4,7 @@ import React, { useEffect, useRef } from "react";
 import Box from "@mui/material/Box";
 import { FitAddon } from "@xterm/addon-fit";
 import { WebLinksAddon } from "@xterm/addon-web-links";
+import { WebglAddon } from "@xterm/addon-webgl";
 import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import type { TerminalAgentId } from "@/lib/types";
@@ -67,6 +68,14 @@ export function XtermInstance({
     term.loadAddon(fitAddon);
     term.loadAddon(linksAddon);
     term.open(container);
+    // WebGL draws block/box glyphs pixel-perfect, so ASCII art has no row gaps; falls back to DOM renderer.
+    try {
+      const webgl = new WebglAddon();
+      webgl.onContextLoss(() => webgl.dispose());
+      term.loadAddon(webgl);
+    } catch {
+      /* DOM renderer fallback */
+    }
     fitAddon.fit();
 
     termRef.current = term;
