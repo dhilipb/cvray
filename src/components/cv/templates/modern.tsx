@@ -131,6 +131,10 @@ const baseStyles = StyleSheet.create({
     fontSize: 10,
     marginBottom: 6,
   },
+  expClientLabel: {
+    fontStyle: "italic",
+    fontWeight: 400,
+  },
   bulletRow: {
     flexDirection: "row",
     marginBottom: 4,
@@ -260,7 +264,15 @@ export const ModernCV = ({ data, colors }: { data: CVData; colors?: ColorPalette
                         <Text style={baseStyles.expRole}>{exp.role}</Text>
                         <Text style={baseStyles.expDates}>{exp.dates}</Text>
                       </View>
-                      <Text style={baseStyles.expCompany}>{exp.company}</Text>
+                      <Text style={baseStyles.expCompany}>
+                        {exp.company}
+                        {exp.client ? (
+                          <>
+                            <Text style={baseStyles.expClientLabel}> for </Text>
+                            <Text style={{ color: c.primary }}>{exp.client}</Text>
+                          </>
+                        ) : null}
+                      </Text>
                       <View style={baseStyles.bulletRow}>
                         <Text style={[baseStyles.bulletPoint, { color: c.primary }]}>›</Text>
                         <Text style={baseStyles.bulletText}>
@@ -283,7 +295,15 @@ export const ModernCV = ({ data, colors }: { data: CVData; colors?: ColorPalette
                       <Text style={baseStyles.expRole}>{exp.role}</Text>
                       <Text style={baseStyles.expDates}>{exp.dates}</Text>
                     </View>
-                    <Text style={baseStyles.expCompany}>{exp.company}</Text>
+                    <Text style={baseStyles.expCompany}>
+                      {exp.company}
+                      {exp.client ? (
+                        <>
+                          <Text style={baseStyles.expClientLabel}> for </Text>
+                          <Text style={{ color: c.primary }}>{exp.client}</Text>
+                        </>
+                      ) : null}
+                    </Text>
                   </View>
                 )}
               </View>
