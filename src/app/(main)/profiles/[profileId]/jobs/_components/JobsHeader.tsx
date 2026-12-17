@@ -57,10 +57,17 @@ export function JobsHeader({
       <Tabs
         value={tab}
         onChange={(_, v) => onTabChange(v)}
-        sx={{ mt: -2, mb: 2, mx: -2, px: 1, borderBottom: `1px solid ${TOKENS.border}` }}
+        sx={{
+          mt: -2,
+          mb: tab === "cv" ? 0 : 2,
+          mx: -2,
+          px: 1,
+          flexShrink: 0,
+          borderBottom: `1px solid ${TOKENS.border}`,
+        }}
       >
-        <Tab value="jobs" label={`Applications · ${jobCount}`} />
         <Tab value="cv" label="Base CV" />
+        <Tab value="jobs" label={`Applications · ${jobCount}`} />
       </Tabs>
     </>
   );

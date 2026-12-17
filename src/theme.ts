@@ -18,8 +18,10 @@ export const TOKENS = {
   accentFaint: "rgba(185, 140, 255, 0.06)",
 } as const;
 
-export const MONO =
-  '"JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+// CSS variables come from the geist package fonts applied on <html> in src/app/layout.tsx.
+export const SANS =
+  'var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+export const MONO = "var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace";
 
 const FOCUS_RING = { outline: `1px solid ${TOKENS.accent}`, outlineOffset: 1 } as const;
 const FLAT_SURFACE = {
@@ -55,8 +57,8 @@ export const theme = createTheme({
     error: { main: "#FF5F5F" },
   },
   typography: {
-    fontFamily: MONO,
-    fontSize: 12.5,
+    fontFamily: SANS,
+    fontSize: 13,
     h1: { fontWeight: 700, letterSpacing: "-0.02em" },
     h2: { fontWeight: 700, letterSpacing: "-0.02em" },
     h3: { fontWeight: 700, letterSpacing: "-0.01em" },
@@ -69,7 +71,13 @@ export const theme = createTheme({
     body2: { fontSize: "0.78rem", lineHeight: 1.55 },
     caption: { fontSize: "0.7rem" },
     button: { textTransform: "none", fontWeight: 600, letterSpacing: 0, fontSize: "0.75rem" },
-    overline: { fontWeight: 700, letterSpacing: "0.08em", fontSize: "0.66rem", lineHeight: 1.6 },
+    overline: {
+      fontFamily: MONO,
+      fontWeight: 600,
+      letterSpacing: "0.08em",
+      fontSize: "0.66rem",
+      lineHeight: 1.6,
+    },
   },
   shape: { borderRadius: 3 },
   components: {
@@ -171,6 +179,7 @@ export const theme = createTheme({
           backgroundColor: TOKENS.canvas,
           border: `1px solid ${TOKENS.borderHover}`,
           color: TOKENS.inkPrimary,
+          fontFamily: MONO,
           fontSize: "0.68rem",
           borderRadius: 2,
         },
@@ -179,7 +188,13 @@ export const theme = createTheme({
     MuiChip: {
       defaultProps: { size: "small" },
       styleOverrides: {
-        root: { borderRadius: 2, fontWeight: 600, fontSize: "0.68rem", height: 20 },
+        root: {
+          borderRadius: 2,
+          fontFamily: MONO,
+          fontWeight: 500,
+          fontSize: "0.68rem",
+          height: 20,
+        },
         outlined: { borderColor: TOKENS.border },
       },
     },

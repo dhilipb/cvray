@@ -4,7 +4,7 @@ import React from "react";
 import { usePathname } from "next/navigation";
 import { Box, ButtonBase } from "@mui/material";
 import { useTerminal } from "@/components/terminal/TerminalContext";
-import { TOKENS } from "@/theme";
+import { MONO, TOKENS } from "@/theme";
 import { LiveStatusPill } from "./LiveStatusPill";
 
 /* --------- StatusBar Component --------- */
@@ -23,6 +23,7 @@ export function StatusBar() {
         alignItems: "center",
         gap: 2,
         px: 1.25,
+        fontFamily: MONO,
         fontSize: "0.68rem",
         color: TOKENS.inkSecondary,
         bgcolor: TOKENS.surface1,

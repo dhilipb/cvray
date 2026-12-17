@@ -38,7 +38,7 @@ export default function JobsPage({ params }: { params: Promise<{ profileId: stri
     deleteJob,
   } = useProfileJobs(profileId);
 
-  const [tab, setTab] = useState<"jobs" | "cv">("jobs");
+  const [tab, setTab] = useState<"jobs" | "cv">("cv");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingJob, setEditingJob] = useState<Job | null>(null);
   const [deletingJob, setDeletingJob] = useState<Job | null>(null);
@@ -63,7 +63,7 @@ export default function JobsPage({ params }: { params: Promise<{ profileId: stri
   );
 
   return (
-    <PageContainer>
+    <PageContainer fill={tab === "cv"}>
       <JobsHeader
         profileName={profileName}
         jobCount={jobs.length}
@@ -83,11 +83,7 @@ export default function JobsPage({ params }: { params: Promise<{ profileId: stri
       />
 
       {tab === "cv" ? (
-        <BaseCvTab
-          cv={cv}
-          cvError={cvError}
-          onEdit={() => router.push(`/profiles/${profileId}/edit`)}
-        />
+        <BaseCvTab cv={cv} cvError={cvError} />
       ) : (
         <>
           {error && (

@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Box } from "@mui/material";
+import { MONO } from "@/theme";
 import { STATUS_COLORS } from "./jobUtils";
 
 /* --------- StatusChip Component --------- */
@@ -18,6 +19,7 @@ export function StatusChip({ status }: { status: string }) {
         px: 0.75,
         height: 20,
         borderRadius: 0.5,
+        fontFamily: MONO,
         fontSize: "0.68rem",
         fontWeight: 600,
         color,

@@ -7,8 +7,25 @@ import { TOKENS } from "@/theme";
 
 /* --------- PageContainer --------- */
 
-export function PageContainer({ children }: { children: React.ReactNode }) {
-  return <Box sx={{ px: 2, pb: 3 }}>{children}</Box>;
+/** `fill` stretches the last child to the full panel height (e.g. a document preview). */
+export function PageContainer({
+  children,
+  fill = false,
+}: {
+  children: React.ReactNode;
+  fill?: boolean;
+}) {
+  return (
+    <Box
+      sx={
+        fill
+          ? { px: 2, height: "100%", display: "flex", flexDirection: "column", overflow: "hidden" }
+          : { px: 2, pb: 3 }
+      }
+    >
+      {children}
+    </Box>
+  );
 }
 
 /* --------- PageHeader (sticky panel bar) --------- */

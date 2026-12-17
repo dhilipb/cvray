@@ -10,10 +10,8 @@ export default function PreviewStep({ data, fill = false }: { data: CVData; fill
     <Box
       sx={{
         height: fill ? "100%" : { xs: 480, md: 720 },
-        borderRadius: 1,
         overflow: "hidden",
-        border: 1,
-        borderColor: "divider",
+        ...(fill ? {} : { borderRadius: 1, border: 1, borderColor: "divider" }),
       }}
     >
       <PdfPreview kind="cv" data={data} />

@@ -2,51 +2,30 @@
 
 import React from "react";
 import dynamic from "next/dynamic";
-import { Alert, Box, Button, Skeleton, Stack, Typography } from "@mui/material";
-import EditIcon from "@mui/icons-material/Edit";
+import { Alert, Box, Skeleton } from "@mui/material";
 import type { CVData } from "@/lib/types";
-import { TOKENS } from "@/theme";
 
 /* --------- Dynamic PDF Preview --------- */
 
 const PreviewStep = dynamic(() => import("@/components/cv/wizard/PreviewStep"), {
   ssr: false,
-  loading: () => <Skeleton variant="rounded" height={480} />,
+  loading: () => <Skeleton variant="rectangular" height="100%" />,
 });
-
-/* --------- Types --------- */
-
-interface BaseCvTabProps {
-  cv: CVData | null;
-  cvError: string | null;
-  onEdit: () => void;
-}
 
 /* --------- BaseCvTab Component --------- */
 
-export function BaseCvTab({ cv, cvError, onEdit }: BaseCvTabProps) {
+/** Full-bleed Base CV preview; editing lives behind the header's Edit Base CV action. */
+export function BaseCvTab({ cv, cvError }: { cv: CVData | null; cvError: string | null }) {
   if (cvError) {
-    return <Alert severity="error">{cvError}</Alert>;
+    return (
+      <Alert severity="error" sx={{ mt: 2 }}>
+        {cvError}
+      </Alert>
+    );
   }
-  if (!cv) {
-    return <Skeleton variant="rounded" height={480} />;
-  }
-
   return (
-    <Box>
-      <Stack
-        direction="row"
-        sx={{ alignItems: "center", justifyContent: "space-between", mb: 1.5 }}
-      >
-        <Typography variant="body2" sx={{ color: TOKENS.inkSecondary }}>
-          Base CV preview. Edits here apply to future job applications; existing applications keep
-          their own tailored copies.
-        </Typography>
-        <Button size="small" variant="contained" startIcon={<EditIcon />} onClick={onEdit}>
-          Edit Base CV
-        </Button>
-      </Stack>
-      <PreviewStep data={cv} />
+    <Box sx={{ flex: 1, minHeight: 0, mx: -2 }}>
+      {cv ? <PreviewStep data={cv} fill /> : <Skeleton variant="rectangular" height="100%" />}
     </Box>
   );
 }

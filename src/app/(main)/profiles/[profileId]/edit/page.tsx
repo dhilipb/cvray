@@ -73,7 +73,7 @@ export default function ProfileEditPage({ params }: { params: Promise<{ profileI
           minHeight: 0,
           display: "flex",
           flexDirection: "column",
-          p: 2,
+          p: view === "preview" && !loading && !loadError ? 0 : 2,
           overflow: "hidden",
         }}
       >

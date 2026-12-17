@@ -16,14 +16,19 @@ import { TOKENS } from "@/theme";
 /* --------- Constants & Helpers --------- */
 
 const NAV_ITEMS: { label: string; href: string; icon: SvgIconComponent }[] = [
-  { label: "Workspace", href: "/", icon: SpaceDashboardOutlinedIcon },
+  { label: "Base CV", href: "/my-cv", icon: DescriptionOutlinedIcon },
+  { label: "Overview", href: "/", icon: SpaceDashboardOutlinedIcon },
   { label: "Applications", href: "/applications", icon: WorkOutlineIcon },
-  { label: "Quick CV", href: "/cv", icon: DescriptionOutlinedIcon },
 ];
 
+// A profile's page (/profiles/:id/jobs) and editor open on its Base CV; tailored job CVs are applications.
+const PROFILE_PAGE = /^\/profiles\/[^/]+\/(jobs|edit)\/?$/;
+const JOB_PAGE = /^\/profiles\/[^/]+\/jobs\/[^/]+/;
+
 function isRouteActive(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/" || pathname.startsWith("/profiles");
-  return pathname === href || pathname.startsWith(`${href}/`);
+  if (href === "/my-cv") return pathname === href || PROFILE_PAGE.test(pathname);
+  if (href === "/applications") return pathname.startsWith(href) || JOB_PAGE.test(pathname);
+  return pathname === "/" || pathname === "/profiles";
 }
 
 /* --------- ActivityItem --------- */
