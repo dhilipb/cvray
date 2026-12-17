@@ -13,7 +13,7 @@ import {
   type ServerTerminalMessage,
   type TerminalSessionStatus,
 } from "./terminalDockTypes";
-import { decodeBase64Utf8, XTERM_THEME } from "./xtermConfig";
+import { decodeBase64Bytes, XTERM_THEME } from "./xtermConfig";
 
 /* --------- Types --------- */
 
@@ -56,7 +56,7 @@ export function XtermInstance({
       cursorBlink: true,
       fontFamily: "'JetBrains Mono', 'SF Mono', Menlo, Monaco, Consolas, monospace",
       fontSize: 12,
-      lineHeight: 1.3,
+      lineHeight: 1,
       scrollback: 5000,
       theme: XTERM_THEME,
     });
@@ -74,7 +74,7 @@ export function XtermInstance({
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
     const initialCols = Math.max(20, term.cols || 100);
     const initialRows = Math.max(8, term.rows || 30);
-    const wsUrl = `${protocol}//${window.location.host}/ws/terminal?agent=${encodeURIComponent(agent)}&cols=${initialCols}&rows=${initialRows}`;
+    const wsUrl = `${protocol}//${window.location.host}/ws/terminal?agent=${encodeURIComponent(agent)}&cols=${initialCols}&rows=${initialRows}${restartNonce > 0 ? "&restart=1" : ""}`;
     const ws = new WebSocket(wsUrl);
 
     let ready = false;
@@ -97,6 +97,46 @@ export function XtermInstance({
     };
 
     const unregister = registerSender(agent, sendInput);
+
+    /* --------- Mac Shortcuts: Cmd+Backspace / Cmd+Arrows / Opt+Backspace --------- */
+
+    term.attachCustomKeyEventHandler((e) => {
+      if (e.type !== "keydown") return true;
+      const seq = e.metaKey
+        ? { Backspace: "\x15", ArrowLeft: "\x01", ArrowRight: "\x05" }[e.key]
+        : e.altKey && e.key === "Backspace"
+          ? "\x17"
+          : undefined;
+      if (seq === undefined) return true;
+      sendInput(seq);
+      return false;
+    });
+
+    /* --------- Image Paste: save file, type its path --------- */
+
+    const onPaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i += 1) {
+        const item = items[i];
+        if (!item.type.startsWith("image/")) continue;
+        const file = item.getAsFile();
+        if (!file) continue;
+        e.preventDefault();
+        e.stopPropagation();
+        void fetch("/api/terminal/paste-image", {
+          method: "POST",
+          headers: { "Content-Type": file.type },
+          body: file,
+        })
+          .then((res) => (res.ok ? (res.json() as Promise<{ path: string }>) : null))
+          .then((json) => {
+            if (json) sendInput(`${json.path} `);
+          });
+        return;
+      }
+    };
+    container.addEventListener("paste", onPaste, true);
     const dataDisposable = term.onData((data) => sendInput(data));
     const resizeDisposable = term.onResize(({ cols, rows }) => sendResize(cols, rows));
 
@@ -118,7 +158,7 @@ export function XtermInstance({
         outbox.length = 0;
         sendResize(term.cols, term.rows);
       } else if (msg.type === "output") {
-        term.write(msg.encoding === "base64" ? decodeBase64Utf8(msg.data) : msg.data);
+        term.write(msg.encoding === "base64" ? decodeBase64Bytes(msg.data) : msg.data);
       } else if (msg.type === "exit") {
         statusCallbackRef.current("exited");
         term.write(`\r\n\x1b[38;2;156;163;175m[session exited with code ${msg.code}]\x1b[0m\r\n`);
@@ -150,6 +190,7 @@ export function XtermInstance({
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       observer.disconnect();
+      container.removeEventListener("paste", onPaste, true);
       unregister();
       dataDisposable.dispose();
       resizeDisposable.dispose();

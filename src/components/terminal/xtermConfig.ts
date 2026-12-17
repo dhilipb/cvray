@@ -44,13 +44,14 @@ export const XTERM_THEME: ITheme = {
 
 /* --------- Encoding & Agent Discovery Helpers --------- */
 
-export function decodeBase64Utf8(encoded: string): string {
+// Raw bytes: xterm's own UTF-8 decoder is stateful, so multibyte chars split across chunks survive.
+export function decodeBase64Bytes(encoded: string): Uint8Array {
   const binary = window.atob(encoded);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) {
     bytes[i] = binary.charCodeAt(i);
   }
-  return new TextDecoder("utf-8").decode(bytes);
+  return bytes;
 }
 
 export function parseAgentsResponse(payload: unknown): TerminalAgentInfo[] | null {

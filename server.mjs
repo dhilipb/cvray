@@ -1,7 +1,7 @@
 import http from "node:http";
 import next from "next";
 import { WebSocketServer } from "ws";
-import { attachTerminalSession } from "./src/server/ptyManager.mjs";
+import { attachTerminalSession, killAllSessions } from "./src/server/ptyManager.mjs";
 
 /* --------- Server Configuration --------- */
 
@@ -52,6 +52,7 @@ async function start() {
   });
 
   const shutdown = () => {
+    killAllSessions();
     for (const client of wss.clients) {
       client.close();
     }

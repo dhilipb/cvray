@@ -1,87 +1,33 @@
 import { spawn } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { StringDecoder } from "node:string_decoder";
-
-/* --------- Constants & Path Resolution --------- */
-
-const VALID_AGENTS = new Set(["claude", "gemini", "agy", "shell"]);
-const AGENT_HINTS = {
-  claude: "npm i -g @anthropic-ai/claude-code",
-  gemini: "npm i -g @google/gemini-cli",
-  agy: "install Antigravity CLI (`agy`) and ensure it is on PATH",
-};
-
-function clampInt(value, fallback, min, max) {
-  const parsed = Number.parseInt(String(value ?? ""), 10);
-  return Number.isFinite(parsed) ? Math.max(min, Math.min(max, parsed)) : fallback;
-}
-
-export function buildExtendedPath(cwd) {
-  const candidates = [
-    path.join(cwd, "bin"),
-    path.dirname(process.execPath),
-    "/opt/homebrew/bin",
-    "/usr/local/bin",
-    path.join(os.homedir(), ".local", "bin"),
-    ...(process.env.PATH || "").split(path.delimiter),
-  ];
-  const seen = new Set();
-  const ordered = [];
-  for (let i = 0; i < candidates.length; i += 1) {
-    const entry = candidates[i];
-    if (entry && !seen.has(entry)) {
-      seen.add(entry);
-      ordered.push(entry);
-    }
-  }
-  return ordered.join(path.delimiter);
-}
-
-function findExecutable(binaryName, extendedPath) {
-  const dirs = extendedPath.split(path.delimiter);
-  for (let i = 0; i < dirs.length; i += 1) {
-    if (!dirs[i]) continue;
-    const candidate = path.join(dirs[i], binaryName);
-    try {
-      if (fs.statSync(candidate).isFile()) {
-        fs.accessSync(candidate, fs.constants.X_OK);
-        return candidate;
-      }
-    } catch {
-      // Continue searching PATH entries
-    }
-  }
-  return null;
-}
-
-export function resolveAgentCommand(agent, extendedPath) {
-  const shellPath = process.env.SHELL || "/bin/zsh";
-  if (agent === "shell") return { command: shellPath, args: [], notice: null };
-  const found = findExecutable(agent, extendedPath);
-  if (found) return { command: found, args: [], notice: null };
-  const hint = AGENT_HINTS[agent] || `ensure '${agent}' is installed on PATH`;
-  const notice =
-    `\r\n\x1b[38;2;217;119;6m[cvray]\x1b[0m \x1b[1m${agent}\x1b[0m CLI was not found on PATH.\r\n` +
-    `\x1b[38;2;156;163;175mInstall hint: ${hint}\r\n` +
-    `Falling back to ${shellPath} — cvray CLI is ready on PATH.\x1b[0m\r\n\r\n`;
-  return { command: shellPath, args: [], notice };
-}
+import { buildExtendedPath, clampInt, resolveAgentCommand, VALID_AGENTS } from "./ptyResolve.mjs";
 
 function safeSend(ws, payload) {
   if (ws.readyState === 1) ws.send(JSON.stringify(payload));
 }
 
-/* --------- Terminal WebSocket Session --------- */
+/* --------- Persistent Sessions (survive page refresh) --------- */
 
-export function attachTerminalSession(ws, url, port) {
+const MAX_REPLAY_CHARS = 200_000;
+const sessions = new Map(); // agent -> session
+
+function killBridge(bridge) {
+  try {
+    if (bridge.stdin && !bridge.stdin.destroyed) bridge.stdin.end();
+  } catch {
+    // Ignore closed stdin
+  }
+  if (bridge.exitCode === null && !bridge.killed) {
+    bridge.kill("SIGTERM");
+    setTimeout(() => {
+      if (bridge.exitCode === null && !bridge.killed) bridge.kill("SIGKILL");
+    }, 1500).unref();
+  }
+}
+
+function createSession(agent, cols, rows, port) {
   const cwd = process.cwd();
-  const rawAgent = (url.searchParams.get("agent") || "shell").toLowerCase();
-  const agent = VALID_AGENTS.has(rawAgent) ? rawAgent : "shell";
-  const cols = clampInt(url.searchParams.get("cols"), 100, 2, 500);
-  const rows = clampInt(url.searchParams.get("rows"), 30, 1, 200);
-
   const extendedPath = buildExtendedPath(cwd);
   const resolved = resolveAgentCommand(agent, extendedPath);
   const bridge = spawn(
@@ -102,24 +48,25 @@ export function attachTerminalSession(ws, url, port) {
       stdio: ["pipe", "pipe", "pipe"],
     },
   );
-
-  const utf8Decoder = new StringDecoder("utf8");
+  // shortcut: replay buffer is raw text capped at MAX_REPLAY_CHARS, upgrade to a headless xterm snapshot if replay garbles.
+  const session = { agent, bridge, resolved, ws: null, replay: "", exitCode: null };
+  const decoder = new StringDecoder("utf8");
   let stdoutBuffer = "";
-  let exitEmitted = false;
-  let cleanedUp = false;
 
+  const output = (data) => {
+    session.replay = (session.replay + data).slice(-MAX_REPLAY_CHARS);
+    if (session.ws) safeSend(session.ws, { type: "output", data });
+  };
   const emitExit = (code) => {
-    if (exitEmitted) return;
-    const tail = utf8Decoder.end();
-    if (tail) safeSend(ws, { type: "output", data: tail });
-    exitEmitted = true;
-    safeSend(ws, { type: "exit", code: typeof code === "number" ? code : 0 });
+    if (session.exitCode !== null) return;
+    const tail = decoder.end();
+    if (tail) output(tail);
+    session.exitCode = typeof code === "number" ? code : 0;
+    if (sessions.get(agent) === session) sessions.delete(agent);
+    if (session.ws) safeSend(session.ws, { type: "exit", code: session.exitCode });
   };
 
-  safeSend(ws, { type: "ready", agent, command: resolved.command, cwd });
-  if (resolved.notice) safeSend(ws, { type: "output", data: resolved.notice });
-
-  /* --------- Bridge Stdout -> WebSocket --------- */
+  if (resolved.notice) output(resolved.notice);
 
   bridge.stdout.on("data", (chunk) => {
     stdoutBuffer += chunk.toString("utf8");
@@ -135,30 +82,51 @@ export function attachTerminalSession(ws, url, port) {
         continue;
       }
       if (msg.type === "output" && typeof msg.data === "string") {
-        const text = utf8Decoder.write(Buffer.from(msg.data, "base64"));
-        if (text) safeSend(ws, { type: "output", data: text });
+        const text = decoder.write(Buffer.from(msg.data, "base64"));
+        if (text) output(text);
       } else if (msg.type === "exit") {
         emitExit(msg.code);
       }
     }
   });
-
   bridge.stderr.on("data", (chunk) => {
     const errText = chunk.toString("utf8");
-    if (errText.trim()) safeSend(ws, { type: "output", data: `\r\n\x1b[31m${errText}\x1b[0m` });
+    if (errText.trim()) output(`\r\n\x1b[31m${errText}\x1b[0m`);
   });
-
   bridge.on("error", (err) => {
-    safeSend(ws, {
-      type: "output",
-      data: `\r\n\x1b[31m[cvray] Failed to start PTY bridge: ${err.message}\x1b[0m\r\n`,
-    });
+    output(`\r\n\x1b[31m[cvray] Failed to start PTY bridge: ${err.message}\x1b[0m\r\n`);
     emitExit(1);
   });
-
   bridge.on("close", (code) => emitExit(code));
+  return session;
+}
 
-  /* --------- WebSocket -> Bridge Stdin & Cleanup --------- */
+/* --------- Terminal WebSocket Session --------- */
+
+export function attachTerminalSession(ws, url, port) {
+  const rawAgent = (url.searchParams.get("agent") || "shell").toLowerCase();
+  const agent = VALID_AGENTS.has(rawAgent) ? rawAgent : "shell";
+  const cols = clampInt(url.searchParams.get("cols"), 100, 2, 500);
+  const rows = clampInt(url.searchParams.get("rows"), 30, 1, 200);
+
+  let session = sessions.get(agent);
+  if (session && url.searchParams.get("restart") === "1") {
+    sessions.delete(agent);
+    killBridge(session.bridge);
+    session = undefined;
+  }
+  if (!session) {
+    session = createSession(agent, cols, rows, port);
+    sessions.set(agent, session);
+  }
+  // Newest tab wins; the old socket is detached, not killing the PTY.
+  if (session.ws && session.ws !== ws) session.ws.close();
+  session.ws = ws;
+  const { bridge, resolved } = session;
+
+  safeSend(ws, { type: "ready", agent, command: resolved.command, cwd: process.cwd() });
+  if (session.replay) safeSend(ws, { type: "output", data: session.replay });
+  if (session.exitCode !== null) safeSend(ws, { type: "exit", code: session.exitCode });
 
   ws.on("message", (raw) => {
     let msg;
@@ -177,23 +145,16 @@ export function attachTerminalSession(ws, url, port) {
     }
   });
 
-  const cleanup = () => {
-    if (cleanedUp) return;
-    cleanedUp = true;
-    try {
-      if (bridge.stdin && !bridge.stdin.destroyed) bridge.stdin.end();
-    } catch {
-      // Ignore closed stdin
-    }
-    if (bridge.exitCode === null && !bridge.killed) {
-      bridge.kill("SIGTERM");
-      const killTimer = setTimeout(() => {
-        if (bridge.exitCode === null && !bridge.killed) bridge.kill("SIGKILL");
-      }, 1500);
-      killTimer.unref();
-    }
+  const detach = () => {
+    if (session.ws === ws) session.ws = null;
   };
+  ws.on("close", detach);
+  ws.on("error", detach);
+}
 
-  ws.on("close", cleanup);
-  ws.on("error", cleanup);
+/* --------- Shutdown --------- */
+
+export function killAllSessions() {
+  for (const session of sessions.values()) killBridge(session.bridge);
+  sessions.clear();
 }
