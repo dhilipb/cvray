@@ -71,8 +71,16 @@ export interface AtsResult {
   missing: string[];
 }
 
+// The editor rescores on every CV edit while the job description stays the same.
+let cachedJd: string | null = null;
+let cachedKeywords: string[] = [];
+
 export function computeAtsMatch(cv: CVData, jobDescription: string): AtsResult {
-  const keywords = extractKeywords(jobDescription);
+  if (jobDescription !== cachedJd) {
+    cachedKeywords = extractKeywords(jobDescription);
+    cachedJd = jobDescription;
+  }
+  const keywords = cachedKeywords;
   const cvTokens = tokenize(cvToPlainText(cv));
   const cvSet = new Set(cvTokens);
   const cvJoined = ` ${cvTokens.join(" ")} `;

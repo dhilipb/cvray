@@ -16,6 +16,7 @@ import dynamic from "next/dynamic";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { useRouter } from "next/navigation";
 import { CVData } from "@/lib/types";
+import { parseCv } from "@/lib/cv/mutations";
 import CVWizard, { WizardData } from "@/components/cv/CVWizard";
 import { Toast, ToastState } from "@/components/cv/Toast";
 import { AIChatAssistant } from "../jobs/[jobId]/cv/_components/AIChatAssistant";
@@ -82,7 +83,12 @@ export default function ProfileEditPage({ params }: { params: Promise<{ profileI
 
           if (profile.parsedProfileJson) {
             try {
-              cvData = JSON.parse(profile.parsedProfileJson);
+              // parseCv fills missing/null sections the wizard would crash on; fall back to raw
+              // JSON over the defaults for legacy data the strict schema rejects
+              cvData = parseCv(profile.parsedProfileJson) ?? {
+                ...cvData,
+                ...JSON.parse(profile.parsedProfileJson),
+              };
             } catch (e) {
               console.error("Failed to parse profile JSON", e);
               setLoadError("This profile's saved data is corrupted and cannot be edited.");
