@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { nullIfNotFound, prisma } from "@/lib/prisma";
 import {
   findOwnedProfile,
   getUserId,
@@ -40,12 +40,15 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     const json = parsedProfileJson ? JSON.stringify(parsedProfileJson) : undefined;
     if (json && json.length > 2_000_000) return jsonError("Profile data too large", 413);
 
-    if (!(await findOwnedProfile(userId, profileId))) return jsonError("Profile not found", 404);
-
-    const profile = await prisma.userProfile.update({
-      where: { id: profileId },
-      data: { name, description, parsedProfileJson: json },
-    });
+    // Ownership in the write itself: one round-trip, no check-then-act race
+    const profile = await prisma.userProfile
+      .update({
+        where: { id: profileId, userId },
+        data: { name, description, parsedProfileJson: json },
+        omit: { originalCvText: true },
+      })
+      .catch(nullIfNotFound);
+    if (!profile) return jsonError("Profile not found", 404);
 
     return NextResponse.json({ success: true, profile });
   } catch (error: unknown) {
@@ -59,13 +62,15 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
     const userId = await getUserId();
     if (!userId) return unauthorized();
 
-    if (!(await findOwnedProfile(userId, profileId))) return jsonError("Profile not found", 404);
-
     // Explicit child delete: don't rely on DB-level FK cascade being enabled.
-    await prisma.$transaction([
-      prisma.jobApplication.deleteMany({ where: { userProfileId: profileId } }),
-      prisma.userProfile.delete({ where: { id: profileId } }),
+    // Both filters carry the owner, so a foreign profileId deletes nothing.
+    const [, { count }] = await prisma.$transaction([
+      prisma.jobApplication.deleteMany({
+        where: { userProfileId: profileId, userProfile: { userId } },
+      }),
+      prisma.userProfile.deleteMany({ where: { id: profileId, userId } }),
     ]);
+    if (!count) return jsonError("Profile not found", 404);
 
     return NextResponse.json({ success: true });
   } catch (error: unknown) {

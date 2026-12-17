@@ -3,11 +3,13 @@ import { promisify } from "util";
 import { NextAuthOptions, Session, getServerSession } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
-import { createRateLimiter } from "@/lib/rateLimit";
+import { clientIp, createRateLimiter } from "@/lib/rateLimit";
 
 const scryptAsync = promisify(scrypt) as (pw: string, salt: string, len: number) => Promise<Buffer>;
-// 10 failed-or-not attempts per username per 15 min blunts password guessing
-const isLoginRateLimited = createRateLimiter(10, 15 * 60 * 1000);
+// Failed logins only, so a wrong-password flood can't lock the real user out after they succeed.
+// Per username blunts guessing one account; per IP blunts spraying one password across many.
+const isUserLoginLimited = createRateLimiter(10, 15 * 60 * 1000);
+const isIpLoginLimited = createRateLimiter(50, 15 * 60 * 1000);
 
 /* --------- Auth Configuration --------- */
 
@@ -29,17 +31,26 @@ export const authOptions: NextAuthOptions = {
         username: { label: "Username", type: "text" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.username || !credentials.password) return null;
+        // Register caps passwords at 128; longer input only costs us hashing time
+        if (credentials.password.length > 128 || credentials.username.length > 64) return null;
         const username = credentials.username.trim().toLowerCase();
-        if (isLoginRateLimited(username)) throw new Error("Too many attempts, try again later");
+        const ip = clientIp(req?.headers);
+        if (isUserLoginLimited(username, false) || isIpLoginLimited(ip, false)) {
+          throw new Error("Too many attempts, try again later");
+        }
         const user = await prisma.user.findUnique({
           where: { username },
           select: { id: true, username: true, passwordHash: true },
         });
         // Always run scrypt so unknown usernames are not distinguishable by response time
         const ok = await verifyPassword(credentials.password, user?.passwordHash ?? DUMMY_HASH);
-        if (!user?.passwordHash || !ok) return null;
+        if (!user?.passwordHash || !ok) {
+          isUserLoginLimited(username);
+          isIpLoginLimited(ip);
+          return null;
+        }
         return { id: user.id, name: user.username };
       },
     }),

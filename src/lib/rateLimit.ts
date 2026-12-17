@@ -2,7 +2,8 @@
 export function createRateLimiter(limit: number, windowMs: number) {
   const log = new Map<string, number[]>();
   let lastSweep = Date.now();
-  return function isRateLimited(key: string): boolean {
+  // record=false only checks, so callers can count failures alone (e.g. failed logins)
+  return function isRateLimited(key: string, record = true): boolean {
     const now = Date.now();
     // Keys that are never seen again would otherwise live forever (memory-exhaustion vector)
     if (now - lastSweep > windowMs) {
@@ -13,7 +14,7 @@ export function createRateLimiter(limit: number, windowMs: number) {
     }
     const recent = (log.get(key) ?? []).filter((t) => now - t < windowMs);
     const limited = recent.length >= limit;
-    if (!limited) recent.push(now);
+    if (!limited && record) recent.push(now);
     if (recent.length) log.set(key, recent);
     else log.delete(key);
     return limited;

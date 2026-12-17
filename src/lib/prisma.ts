@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 /* --------- Prisma Configuration --------- */
@@ -21,3 +21,9 @@ export const prisma = globalForPrisma.prisma ?? prismaClientSingleton();
 
 // Reuse one client across dev hot reloads so connection pools don't pile up
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+
+/** For update/delete with an ownership filter: "no matching row" (P2025) becomes null → 404. */
+export const nullIfNotFound = (e: unknown): null => {
+  if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025") return null;
+  throw e;
+};

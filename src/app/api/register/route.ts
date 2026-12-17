@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { hashPassword } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { clientIp, createRateLimiter } from "@/lib/rateLimit";
 import { jsonError, parseBody, serverError } from "../profiles/_lib";
 
 const registerSchema = z.object({
@@ -14,8 +15,13 @@ const registerSchema = z.object({
   password: z.string().min(8, "At least 8 characters").max(128),
 });
 
-// shortcut: no rate limiting or captcha, add one if sign-ups get abused
+// shortcut: per-IP limit only, no captcha; add one if sign-ups get abused
+const isRegisterRateLimited = createRateLimiter(5, 60 * 60 * 1000);
+
 export async function POST(req: NextRequest) {
+  if (isRegisterRateLimited(clientIp(req.headers))) {
+    return jsonError("Too many sign-ups, try again later", 429);
+  }
   const parsed = await parseBody(req, registerSchema);
   if ("error" in parsed) return parsed.error;
   const data = parsed.data;
@@ -24,7 +30,7 @@ export async function POST(req: NextRequest) {
       data: {
         username: data.username,
         name: data.username,
-        passwordHash: hashPassword(data.password),
+        passwordHash: await hashPassword(data.password),
       },
     });
     return NextResponse.json({ ok: true }, { status: 201 });

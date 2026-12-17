@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
+import { nullIfNotFound, prisma } from "@/lib/prisma";
 import {
   getUserId,
   jobUpdateSchema,
@@ -48,10 +47,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
         where: { id: jobId, userProfileId: profileId, userProfile: { userId } },
         data: parsed.data,
       })
-      .catch((e: unknown) => {
-        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025") return null;
-        throw e;
-      });
+      .catch(nullIfNotFound);
     if (!job) return jsonError("Job application not found", 404);
 
     return NextResponse.json({ success: true, job });
