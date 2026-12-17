@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import { Alert, Box, CircularProgress } from "@mui/material";
 import dynamic from "next/dynamic";
 import { parseCv } from "@/lib/cv/mutations";
@@ -44,9 +44,11 @@ interface CvTabContentProps {
   wizardData: WizardData | null;
   ats: AtsResult | null;
   saving: boolean;
+  syncVersion: number;
   onCoverLetterChange: (text: string) => void;
   onAskCli: (prompt: string) => void;
   onCommit: (next: CVData, label: string) => void;
+  onError: (message: string) => void;
   onJobUpdate: (patch: Partial<JobWithProfile>) => void;
 }
 
@@ -61,12 +63,17 @@ export function CvTabContent({
   wizardData,
   ats,
   saving,
+  syncVersion,
   onCoverLetterChange,
   onAskCli,
   onCommit,
+  onError,
   onJobUpdate,
 }: CvTabContentProps) {
-  const originalCv = parseCv(job.userProfile.parsedProfileJson);
+  const originalCv = useMemo(
+    () => parseCv(job.userProfile.parsedProfileJson),
+    [job.userProfile.parsedProfileJson],
+  );
   return (
     <Box
       sx={{
@@ -127,13 +134,18 @@ export function CvTabContent({
       {tabValue === 3 && wizardData && (
         <Box sx={{ width: "100%", maxWidth: 960, p: 2 }}>
           <CVWizard
+            key={`${jobId}-${syncVersion}`}
             initialData={wizardData}
             title="Edit Tailored CV"
             saving={saving}
             onSave={async (data) => {
               const { profileName: _n, profileDescription: _d, ...rest } = data;
               const cv = parseCv(rest);
-              if (cv) onCommit(cv, "Manual edit");
+              if (cv) {
+                onCommit(cv, "Manual edit");
+              } else {
+                onError("Could not save: CV data is invalid or exceeds size limit.");
+              }
             }}
           />
         </Box>

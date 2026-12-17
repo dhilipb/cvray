@@ -25,7 +25,9 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
-  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+  ...(!isDev
+    ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]
+    : []),
 ];
 
 /** @type {import('next').NextConfig} */
@@ -40,6 +42,11 @@ const nextConfig = {
       { source: "/:path*", headers: securityHeaders },
       // Per-user JSON: never let a CDN/proxy or the browser cache store it
       { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
+      // SSE stream must never be cached or transformed/buffered by proxies
+      {
+        source: "/api/events",
+        headers: [{ key: "Cache-Control", value: "private, no-cache, no-store, no-transform" }],
+      },
       // sw.js must revalidate on every load so updates ship; the rest of /public gets a day of caching.
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
       {
@@ -51,7 +58,7 @@ const nextConfig = {
     ];
   },
   webpack: (config, { dev, isServer }) => {
-    if (dev && !isServer) {
+    if (dev && !isServer && process.env.ENABLE_GEMINI_PLUGIN === "1") {
       config.plugins.push(new GeminiWebpackPlugin());
     }
     return config;

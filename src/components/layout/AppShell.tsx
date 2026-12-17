@@ -19,7 +19,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <Box
       sx={{
-        height: "100vh",
+        height: "100dvh",
         width: "100%",
         display: "flex",
         flexDirection: "column",

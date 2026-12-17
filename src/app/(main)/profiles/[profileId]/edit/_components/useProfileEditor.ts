@@ -9,6 +9,8 @@ import type { ToastState } from "@/components/cv/Toast";
 
 /* --------- Defaults --------- */
 
+const DIRTY_DEBOUNCE_MS = 250;
+
 const EMPTY_CV: CVData = {
   name: "",
   title: "",
@@ -39,27 +41,48 @@ export function useProfileEditor(profileId: string) {
 
   const savedJson = useRef<string | null>(null);
   const latestJson = useRef<string | null>(null);
+  const lastFetchedSig = useRef<string | null>(null);
   const dirtyRef = useRef(false);
   dirtyRef.current = dirty;
+  const fetchAbortRef = useRef<AbortController | null>(null);
+  const changeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const fetchProfile = useCallback(
     async (silent = false) => {
+      fetchAbortRef.current?.abort();
+      const controller = new AbortController();
+      fetchAbortRef.current = controller;
+
       try {
-        if (!silent) setLoading(true);
-        const res = await fetch(`/api/profiles/${profileId}`);
-        const data = await res.json();
+        if (!silent) {
+          setLoading(true);
+          setLoadError(null);
+        }
+        const res = await fetch(`/api/profiles/${profileId}`, { signal: controller.signal });
+        const data = await res.json().catch(() => ({}));
+        if (controller.signal.aborted) return;
+
         if (res.ok && data.success && data.profile) {
+          if (silent && dirtyRef.current) return;
+
           const profile = data.profile;
           let cvData: CVData = { ...EMPTY_CV };
           if (profile.parsedProfileJson) {
-            try {
-              cvData = parseCv(profile.parsedProfileJson) ?? {
-                ...EMPTY_CV,
-                ...(JSON.parse(profile.parsedProfileJson) as Partial<CVData>),
-              };
-            } catch {
-              setLoadError("This Base CV's saved data is corrupted and cannot be edited.");
-              return;
+            const parsed = parseCv(profile.parsedProfileJson);
+            if (parsed) {
+              cvData = parsed;
+            } else {
+              try {
+                cvData = {
+                  ...EMPTY_CV,
+                  ...(JSON.parse(profile.parsedProfileJson) as Partial<CVData>),
+                };
+              } catch {
+                if (!silent) {
+                  setLoadError("This Base CV's saved data is corrupted and cannot be edited.");
+                }
+                return;
+              }
             }
           }
           const next: WizardData = {
@@ -67,25 +90,43 @@ export function useProfileEditor(profileId: string) {
             profileName: profile.name,
             profileDescription: profile.description || "",
           };
+          const sig = JSON.stringify(next);
+          // Skip remounting CVWizard on SSE self-echo right after our own save.
+          if (silent && (sig === lastFetchedSig.current || sig === savedJson.current)) {
+            return;
+          }
+          lastFetchedSig.current = sig;
+          savedJson.current = sig;
           setWizardData(next);
           setCurrent(next);
-          savedJson.current = null;
           setDirty(false);
           setVersion((v) => v + 1);
-        } else {
+        } else if (!silent) {
           setLoadError(data.error || "Failed to fetch Base CV");
         }
       } catch {
-        setLoadError("An error occurred while loading the Base CV");
+        if (!controller.signal.aborted && !silent) {
+          setLoadError("An error occurred while loading the Base CV");
+        }
       } finally {
-        if (!silent) setLoading(false);
+        if (!controller.signal.aborted && !silent) setLoading(false);
       }
     },
     [profileId],
   );
 
   useEffect(() => {
+    lastFetchedSig.current = null;
+    savedJson.current = null;
+    latestJson.current = null;
     void fetchProfile(false);
+    return () => {
+      fetchAbortRef.current?.abort();
+      if (changeTimerRef.current) {
+        clearTimeout(changeTimerRef.current);
+        changeTimerRef.current = null;
+      }
+    };
   }, [fetchProfile]);
 
   useDataSync(() => {
@@ -100,11 +141,15 @@ export function useProfileEditor(profileId: string) {
   }, [dirty]);
 
   const handleChange = useCallback((d: WizardData) => {
-    const json = JSON.stringify(d);
-    latestJson.current = json;
-    setCurrent(d);
-    if (savedJson.current === null) savedJson.current = json;
-    setDirty(json !== savedJson.current);
+    if (changeTimerRef.current) clearTimeout(changeTimerRef.current);
+    changeTimerRef.current = setTimeout(() => {
+      changeTimerRef.current = null;
+      const json = JSON.stringify(d);
+      latestJson.current = json;
+      setCurrent(d);
+      if (savedJson.current === null) savedJson.current = json;
+      setDirty(json !== savedJson.current);
+    }, DIRTY_DEBOUNCE_MS);
   }, []);
 
   const handleSave = async (updatedData: WizardData) => {
@@ -120,10 +165,13 @@ export function useProfileEditor(profileId: string) {
           parsedProfileJson: cvData,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
-        savedJson.current = JSON.stringify(updatedData);
-        setDirty(latestJson.current !== null && latestJson.current !== savedJson.current);
+        const serialized = JSON.stringify(updatedData);
+        savedJson.current = serialized;
+        lastFetchedSig.current = serialized;
+        setCurrent(updatedData);
+        setDirty(latestJson.current !== null && latestJson.current !== serialized);
         setToast({ message: "Base CV saved", severity: "success" });
       } else {
         setToast({ message: data.error || "Failed to save Base CV", severity: "error" });
@@ -145,6 +193,7 @@ export function useProfileEditor(profileId: string) {
     version,
     current,
     wizardData,
+    refetch: () => void fetchProfile(false),
     handleChange,
     handleSave,
   };

@@ -58,14 +58,20 @@ export function CreateProfileDialog({ open, initialFile, onClose }: CreateProfil
   useEffect(() => {
     if (!open) return;
     setDialogError(null);
-    if (!initialFile) return;
+    if (!initialFile) {
+      setSelectedFile(null);
+      setNewName("");
+      setNewDescription("");
+      return;
+    }
     const err = validateCvFile(initialFile);
     if (err) {
       setDialogError(err);
       setSelectedFile(null);
     } else {
       setSelectedFile(initialFile);
-      setNewName((prev) => prev || nameFromCvFile(initialFile.name));
+      setNewName(nameFromCvFile(initialFile.name));
+      setNewDescription("");
     }
   }, [open, initialFile]);
 
@@ -82,7 +88,7 @@ export function CreateProfileDialog({ open, initialFile, onClose }: CreateProfil
       formData.append("description", newDescription.trim());
 
       const res = await fetch("/api/upload-cv", { method: "POST", body: formData });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
         if (data.needsCliParse && data.uploadedFilePath && data.profile?.id) {
           const prompt = `Read the uploaded CV at "${data.uploadedFilePath}", extract all sections into valid CVData JSON, and save it to Base CV profile ${data.profile.id} using \`cvray cv set --profile ${data.profile.id} --stdin\`.`;

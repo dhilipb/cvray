@@ -19,6 +19,7 @@ import { CVCoverLetter } from "./_components/CVCoverLetter";
 import { CVResume } from "./_components/CVResume";
 import { cvData } from "./_data/cvData";
 import { registerFonts } from "./_styles";
+import { useHmrVersion } from "@/lib/hooks/useHmrVersion";
 
 /* --------- Dynamic Imports --------- */
 
@@ -37,6 +38,7 @@ export default function SakthiCVPage() {
   const [isMounted, setIsMounted] = useState(false);
   const [fontsLoaded, setFontsLoaded] = useState(false);
   const [isHeadhunterMode, setIsHeadhunterMode] = useState(false);
+  const hmrVersion = useHmrVersion();
 
   useEffect(() => {
     const init = async () => {
@@ -185,14 +187,14 @@ export default function SakthiCVPage() {
       <Stack direction="row" sx={{ flexGrow: 1, width: "100%", overflow: "hidden" }}>
         {/* Cover Letter Viewer */}
         <Box sx={{ width: "50%", height: "100%", borderRight: 1, borderColor: "divider" }}>
-          <PDFViewerComp width="100%" height="100%" style={{ border: "none" }}>
+          <PDFViewerComp key={hmrVersion} width="100%" height="100%" style={{ border: "none" }}>
             <CVCoverLetter data={cvData} isHeadhunterMode={isHeadhunterMode} />
           </PDFViewerComp>
         </Box>
 
         {/* CV/Resume Viewer */}
         <Box sx={{ width: "50%", height: "100%" }}>
-          <PDFViewerComp width="100%" height="100%" style={{ border: "none" }}>
+          <PDFViewerComp key={hmrVersion} width="100%" height="100%" style={{ border: "none" }}>
             <CVResume data={cvData} isHeadhunterMode={isHeadhunterMode} />
           </PDFViewerComp>
         </Box>

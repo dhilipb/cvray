@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { deleteProfile, getProfile, updateProfile } from "@/lib/store";
 import { jsonError, parseBody, profileUpdateSchema, serverError, toPublicProfile } from "../_lib";
 
-/* --------- Types --------- */
+/* --------- Route Config & Types --------- */
+
+export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ profileId: string }> };
 
@@ -32,9 +34,15 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     const json = parsedProfileJson ? JSON.stringify(parsedProfileJson) : undefined;
     if (json && json.length > 2_000_000) return jsonError("Profile data too large", 413);
 
+    const email =
+      parsedProfileJson && typeof parsedProfileJson.email === "string"
+        ? parsedProfileJson.email.trim() || null
+        : undefined;
+
     const profile = await updateProfile(profileId, {
       name,
       description,
+      email,
       parsedProfileJson: json,
     });
     if (!profile) return jsonError("Profile not found", 404);

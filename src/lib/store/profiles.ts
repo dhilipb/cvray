@@ -1,5 +1,6 @@
 import path from "path";
 import type { Profile, StoredJob, StoredProfile } from "@/lib/types";
+import { clearContextForDeleted } from "./context";
 import {
   atomicWriteJson,
   deleteFileIfExists,
@@ -8,8 +9,11 @@ import {
   getJobsDir,
   getProfilesDir,
   isSafeId,
+  listJsonEntries,
   listJsonFiles,
   readJsonSafe,
+  resolveSafeFilePath,
+  withFileLock,
 } from "./fsUtils";
 
 /* --------- Types --------- */
@@ -66,7 +70,7 @@ export async function listProfiles(): Promise<Profile[]> {
     counts.set(pid, (counts.get(pid) ?? 0) + 1);
   }
 
-  profiles.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+  profiles.sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
 
   const result: Profile[] = [];
   for (let i = 0; i < profiles.length; i += 1) {
@@ -103,34 +107,45 @@ export async function updateProfile(
   id: string,
   patch: UpdateProfileInput,
 ): Promise<StoredProfile | null> {
-  const existing = await getProfile(id);
-  if (!existing) return null;
+  if (!isSafeId(id)) return null;
+  return withFileLock(`profile:${id}`, async () => {
+    const existing = await getProfile(id);
+    if (!existing) return null;
 
-  const updated: StoredProfile = {
-    ...existing,
-    name: patch.name !== undefined ? patch.name : existing.name,
-    description: patch.description !== undefined ? patch.description : existing.description,
-    email: patch.email !== undefined ? patch.email : existing.email,
-    parsedProfileJson:
-      patch.parsedProfileJson !== undefined ? patch.parsedProfileJson : existing.parsedProfileJson,
-    updatedAt: new Date().toISOString(),
-  };
+    const updated: StoredProfile = {
+      ...existing,
+      name: patch.name !== undefined ? patch.name : existing.name,
+      description: patch.description !== undefined ? patch.description : existing.description,
+      email: patch.email !== undefined ? patch.email : existing.email,
+      parsedProfileJson:
+        patch.parsedProfileJson !== undefined
+          ? patch.parsedProfileJson
+          : existing.parsedProfileJson,
+      updatedAt: new Date().toISOString(),
+    };
 
-  await atomicWriteJson(profileFilePath(id), updated);
-  return updated;
+    await atomicWriteJson(profileFilePath(id), updated);
+    return updated;
+  });
 }
 
 export async function deleteProfile(id: string): Promise<boolean> {
   if (!isSafeId(id)) return false;
-  await ensureDataDirs();
-  const removed = await deleteFileIfExists(profileFilePath(id));
-  if (!removed) return false;
+  return withFileLock(`profile:${id}`, async () => {
+    await ensureDataDirs();
+    const removed = await deleteFileIfExists(profileFilePath(id));
+    if (!removed) return false;
 
-  const jobs = await listJsonFiles<StoredJob>(getJobsDir());
-  for (let i = 0; i < jobs.length; i += 1) {
-    if (jobs[i].userProfileId === id) {
-      await deleteFileIfExists(path.join(getJobsDir(), `${jobs[i].id}.json`));
+    const jobsDir = getJobsDir();
+    const entries = await listJsonEntries<StoredJob>(jobsDir);
+    for (let i = 0; i < entries.length; i += 1) {
+      if (entries[i].data.userProfileId === id) {
+        // Delete by verified directory entry name, never trusting untrusted JSON `id` fields.
+        const safePath = resolveSafeFilePath(jobsDir, entries[i].fileName);
+        if (safePath) await deleteFileIfExists(safePath);
+      }
     }
-  }
-  return true;
+    await clearContextForDeleted({ profileId: id });
+    return true;
+  });
 }

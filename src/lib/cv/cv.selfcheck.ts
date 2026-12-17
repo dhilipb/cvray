@@ -5,7 +5,7 @@ import { applyCvMutation, parseCv } from "./mutations";
 import { updateWorkExperienceSchema } from "./mutation-schemas";
 import { getLayoutSections, getOrderedSectionIds } from "./sections";
 import { computeAtsMatch, extractKeywords } from "./ats";
-import { buildPdfFileName } from "./filename";
+import { buildPdfFileName, buildSafeFileName } from "./filename";
 
 const base: CVData = {
   name: "Jane Doe",
@@ -21,7 +21,6 @@ const base: CVData = {
   education: [{ degree: "BSc", institution: "U", location: "L" }],
   certifications: [{ name: "AWS", date: "2021" }],
   coverLetter: "Dear",
-  templateId: "creative",
 };
 
 // Partial experience update must not wipe `client` via schema default.
@@ -43,11 +42,10 @@ assert.deepEqual(
 assert.equal(applyCvMutation(base, "deleteWorkExperience", { index: 1 }).experience.length, 1);
 
 // updateCV receives the CV itself (cvSchema), and keeps fields the model omitted.
-const { coverLetter: _c, templateId: _t, ...withoutExtras } = base;
+const { coverLetter: _c, ...withoutExtras } = base;
 cv = applyCvMutation(base, "updateCV", { ...withoutExtras, summary: "New" } as never);
 assert.equal(cv.summary, "New");
 assert.equal(cv.coverLetter, "Dear");
-assert.equal(cv.templateId, "creative");
 assert.deepEqual(applyCvMutation(base, "updateCV", {}), base);
 
 // Custom section without explicit order must not hide default sections.
@@ -92,30 +90,68 @@ assert.equal(
   undefined,
 );
 
-// parseCv: legacy/partial data gets defaults; garbage and oversized data rejected.
+// parseCv: legacy/partial data gets defaults; nested nulls & proto keys stripped; garbage/oversized rejected.
 assert.deepEqual(parseCv('{"name":"X","skills":null}')?.skills, []);
+assert.equal(
+  parseCv(
+    JSON.stringify({
+      name: "X",
+      experience: [{ role: "Dev", company: "Co", client: null, dates: "2024", bulletPoints: [] }],
+    }),
+  )?.experience[0].client,
+  "",
+);
 assert.equal(parseCv("not json"), null);
 assert.equal(parseCv([]), null);
 assert.equal(parseCv({ ...base, summary: "x".repeat(200_000) }), null);
 
-// ATS
+// Partial mutation with explicit undefined keys must not wipe existing fields.
+const keptClient = applyCvMutation(base, "updateWorkExperience", {
+  index: 0,
+  experience: { role: "Principal", client: undefined },
+});
+assert.equal(keptClient.experience[0].client, "BigBank");
+
+// Built-in section IDs cannot be overwritten by updateCustomSection; unknown IDs ignored in visibility.
+assert.equal(
+  applyCvMutation(base, "updateCustomSection", { id: "experience", title: "Hijack" })
+    .customSections,
+  undefined,
+);
+assert.equal(
+  applyCvMutation(base, "setSectionVisibility", { sectionId: "ghost", hidden: true })
+    .hiddenSections,
+  undefined,
+);
+
+// ATS: repeated bigram outranks and deduplicates constituent unigrams; slash/1-char tech tokens work.
 const jd =
-  "We need React and TypeScript. Machine learning experience. Machine learning in production. Kubernetes a plus.";
+  "We need React/Redux and TypeScript and C and .NET. Machine learning experience. Machine learning in production. Kubernetes a plus.";
 const kws = extractKeywords(jd);
 assert.ok(kws.includes("machine learning"), kws.join());
-assert.ok(kws.includes("react") && kws.includes("kubernetes"));
+assert.ok(
+  !kws.includes("machine") && !kws.includes("learning"),
+  "bigram must cover constituent words",
+);
+assert.ok(kws.includes("react") && kws.includes("redux") && kws.includes("kubernetes"));
+assert.ok(kws.includes("c") && kws.includes(".net"), kws.join());
 assert.ok(!kws.includes("and") && !kws.includes("we"));
 const ats = computeAtsMatch(base, jd);
 assert.ok(ats.matched.includes("react") && ats.missing.includes("kubernetes"));
 assert.ok(ats.score > 0 && ats.score < 100);
 assert.equal(computeAtsMatch(base, "").score, 0);
 
-// Filenames
+// Filenames: accents, traversal, reserved Windows names, and length caps.
 assert.equal(
   buildPdfFileName(["José Pérez", "Acme, Inc.", "Sr. Engineer"], "CV"),
   "Jose_Perez_Acme_Inc_Sr_Engineer_CV.pdf",
 );
 assert.equal(buildPdfFileName(["", "../../etc"], undefined), "etc.pdf");
 assert.equal(buildPdfFileName([]), "document.pdf");
+assert.equal(buildPdfFileName(["CON"]), "CON_file.pdf");
+assert.equal(buildSafeFileName(["Jane / Doe"], "json", "data"), "Jane_Doe_data.json");
+assert.ok(
+  buildPdfFileName(["a".repeat(50), "b".repeat(50), "c".repeat(50), "d".repeat(50)]).length <= 125,
+);
 
 console.log("cv self-check: all assertions passed");

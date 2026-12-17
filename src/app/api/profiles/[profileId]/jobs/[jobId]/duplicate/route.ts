@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { duplicateJob } from "@/lib/store";
 import { jsonError, serverError } from "../../../../_lib";
 
-/* --------- Duplicate Job Application --------- */
+/* --------- Route Config & Duplicate Job Application --------- */
+
+export const dynamic = "force-dynamic";
 
 export async function POST(
   _req: NextRequest,

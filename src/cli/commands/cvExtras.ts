@@ -1,4 +1,3 @@
-import { COLOR_THEMES } from "@/components/cv/templates/themes";
 import { computeAtsMatch } from "@/lib/cv/ats";
 import { applyCvMutation, parseCv } from "@/lib/cv/mutations";
 import { getJobWithProfile, updateJob } from "@/lib/store";
@@ -12,14 +11,6 @@ import {
   type ParsedArgs,
 } from "../args";
 import { resolveCvTarget, resolveJobId } from "./cvTarget";
-
-/* --------- Constants --------- */
-
-const VALID_TEMPLATES = ["modern", "minimalist", "professional", "creative"] as const;
-
-function getValidThemes(): string[] {
-  return Object.keys(COLOR_THEMES);
-}
 
 /* --------- ATS Match Command --------- */
 
@@ -93,63 +84,6 @@ export async function coverLetterCommand(args: ParsedArgs): Promise<void> {
   process.stdout.write(`Updated cover letter (${content.length} chars) for ${target.label}\n`);
 }
 
-/* --------- Template & Theme Command --------- */
-
-export async function templateCommand(args: ParsedArgs): Promise<void> {
-  const target = await resolveCvTarget(args);
-  const templateId = getStringFlag(args, "template");
-  const themeId = getStringFlag(args, "theme");
-  const validThemes = getValidThemes();
-
-  if (!templateId && !themeId) {
-    const info = {
-      kind: target.kind,
-      id: target.id,
-      templateId: target.cv.templateId ?? "modern",
-      themeId: target.cv.themeId ?? "emerald",
-      validTemplates: [...VALID_TEMPLATES],
-      validThemes,
-    };
-    if (getBoolFlag(args, "json")) {
-      printJson(info);
-      return;
-    }
-    process.stdout.write(`Target:    ${target.label}\n`);
-    process.stdout.write(
-      `Template:  ${info.templateId} (options: ${VALID_TEMPLATES.join(", ")})\n`,
-    );
-    process.stdout.write(`Theme:     ${info.themeId} (options: ${validThemes.join(", ")})\n`);
-    return;
-  }
-
-  if (templateId && !(VALID_TEMPLATES as readonly string[]).includes(templateId)) {
-    die(`Invalid --template "${templateId}". Valid: ${VALID_TEMPLATES.join(", ")}.`);
-  }
-  if (themeId && !validThemes.includes(themeId)) {
-    die(`Invalid --theme "${themeId}". Valid: ${validThemes.join(", ")}.`);
-  }
-
-  const next = parseCv(
-    applyCvMutation(target.cv, "updateTemplateOrTheme", { templateId, themeId }),
-  );
-  if (!next) die("Failed to validate template/theme update.");
-  await target.save(next);
-
-  if (getBoolFlag(args, "json")) {
-    printJson({
-      updated: true,
-      kind: target.kind,
-      id: target.id,
-      templateId: next.templateId,
-      themeId: next.themeId,
-    });
-    return;
-  }
-  process.stdout.write(
-    `Updated ${target.label}: template=${next.templateId ?? "modern"}, theme=${next.themeId ?? "emerald"}\n`,
-  );
-}
-
 /* --------- Reset Job CV Command --------- */
 
 export async function resetCommand(args: ParsedArgs): Promise<void> {
@@ -160,7 +94,8 @@ export async function resetCommand(args: ParsedArgs): Promise<void> {
   const baseCv = parseCv(job.userProfile.parsedProfileJson);
   if (!baseCv) die(`Base profile CV for ${job.userProfile.id} is invalid.`);
 
-  await updateJob(job.id, { tweakedCvJson: JSON.stringify(baseCv) });
+  const updated = await updateJob(job.id, { tweakedCvJson: JSON.stringify(baseCv) });
+  if (!updated) die(`Failed to reset: job ${job.id} no longer exists.`);
 
   if (getBoolFlag(args, "json")) {
     printJson({ reset: true, jobId: job.id, baseProfileId: job.userProfile.id });

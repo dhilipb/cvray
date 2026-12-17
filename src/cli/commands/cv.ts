@@ -11,7 +11,7 @@ import {
   requireStringFlag,
   type ParsedArgs,
 } from "../args";
-import { atsCommand, coverLetterCommand, resetCommand, templateCommand } from "./cvExtras";
+import { atsCommand, coverLetterCommand, resetCommand } from "./cvExtras";
 import { resolveCvTarget } from "./cvTarget";
 import { CV_MUTATION_TOOLS, isKnownMutationTool } from "./cvTools";
 
@@ -33,7 +33,6 @@ async function getCommand(args: ParsedArgs): Promise<void> {
   process.stdout.write(`Target:       ${target.label}\n`);
   process.stdout.write(`Name / Title: ${cv.name || "-"} — ${cv.title || "-"}\n`);
   process.stdout.write(`Contact:      ${cv.email || "-"} | ${cv.phone || "-"}\n`);
-  process.stdout.write(`Template:     ${cv.templateId ?? "modern"} / ${cv.themeId ?? "emerald"}\n`);
   process.stdout.write(`Sections:     ${sections.join(", ")}\n`);
   process.stdout.write(
     `Cover Letter: ${cv.coverLetter ? `${cv.coverLetter.length} chars` : "none"}\n`,
@@ -158,13 +157,9 @@ export async function runCvCommand(args: ParsedArgs): Promise<void> {
     case "cover-letter":
     case "cl":
       return coverLetterCommand(args);
-    case "template":
-      return templateCommand(args);
     case "reset":
       return resetCommand(args);
     default:
-      die(
-        "Unknown cv subcommand. Use: get, set, mutate, tools, ats, cover-letter, template, reset.",
-      );
+      die("Unknown cv subcommand. Use: get, set, mutate, tools, ats, cover-letter, reset.");
   }
 }

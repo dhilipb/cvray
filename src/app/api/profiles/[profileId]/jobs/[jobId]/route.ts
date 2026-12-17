@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { deleteJob, getJobWithProfile, updateJob } from "@/lib/store";
 import { jobUpdateSchema, jsonError, parseBody, serverError } from "../../../_lib";
 
-/* --------- Types --------- */
+/* --------- Route Config & Types --------- */
+
+export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ profileId: string; jobId: string }> };
 

@@ -50,6 +50,8 @@ export function AiSettingsDialog({ agents }: AiSettingsDialogProps) {
     rows.push(
       <ButtonBase
         key={agent.id}
+        role="radio"
+        aria-checked={selected}
         onClick={() => handleSelect(agent.id)}
         sx={{
           width: "100%",
@@ -129,6 +131,7 @@ export function AiSettingsDialog({ agents }: AiSettingsDialogProps) {
       onClose={handleClose}
       fullWidth
       maxWidth="xs"
+      aria-labelledby="ai-settings-title"
       slotProps={{ paper: { sx: DIALOG_PAPER_SX } }}
     >
       <DialogTitle
@@ -142,7 +145,10 @@ export function AiSettingsDialog({ agents }: AiSettingsDialogProps) {
         }}
       >
         <Box>
-          <Typography sx={{ fontSize: 14, fontWeight: 600, color: DOCK_COLORS.text }}>
+          <Typography
+            id="ai-settings-title"
+            sx={{ fontSize: 14, fontWeight: 600, color: DOCK_COLORS.text }}
+          >
             AI CLI Engine
           </Typography>
           <Typography sx={{ fontSize: 11, color: DOCK_COLORS.muted }}>
@@ -153,7 +159,11 @@ export function AiSettingsDialog({ agents }: AiSettingsDialogProps) {
           <CloseIcon sx={{ fontSize: 17, color: DOCK_COLORS.muted }} />
         </IconButton>
       </DialogTitle>
-      <DialogContent sx={{ p: 2, display: "flex", flexDirection: "column", gap: 1 }}>
+      <DialogContent
+        role="radiogroup"
+        aria-label="Select global AI CLI engine"
+        sx={{ p: 2, display: "flex", flexDirection: "column", gap: 1 }}
+      >
         {rows}
       </DialogContent>
       <DialogActions sx={{ px: 2, py: 1, borderTop: `1px solid ${DOCK_COLORS.border}` }}>

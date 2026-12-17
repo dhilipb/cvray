@@ -1,5 +1,7 @@
 import React from "react";
-import { Text } from "@react-pdf/renderer";
+import { Text, type TextProps } from "@react-pdf/renderer";
+
+type PdfTextStyle = TextProps["style"];
 
 /* --------- Shared Constants --------- */
 
@@ -22,11 +24,11 @@ export { DEFAULT_SECTIONS_ORDER, getOrderedSectionIds } from "@/lib/cv/sections"
 /* --------- Shared Utilities --------- */
 
 /**
- * Renders inline markdown: **bold** and *italic* become styled Text components
+ * Renders inline markdown (**bold**, *italic*) and <strong> tags as styled PDF Text nodes.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const renderBulletHtml = (text: string, boldStyle: any) => {
-  const parts = (text || "").split(/(\*\*.+?\*\*|\*[^*\s][^*]*\*)/g);
+export const renderBulletHtml = (text: string, boldStyle: PdfTextStyle) => {
+  const normalized = (text || "").replace(/<\/?strong>/gi, "**");
+  const parts = normalized.split(/(\*\*[\s\S]+?\*\*|\*[^*\s][^*]*\*)/g);
   return parts.map((part, index) => {
     if (part.length > 4 && part.startsWith("**") && part.endsWith("**")) {
       return (
@@ -46,16 +48,31 @@ export const renderBulletHtml = (text: string, boldStyle: any) => {
   });
 };
 
-/**
- * Cleans up a URL for display (removes https://)
- */
-export const formatDisplayUrl = (url: string) => {
-  return url.replace(/^https?:\/\//, "");
+/** Cleans up a URL for display (removes http:// or https://). */
+export const formatDisplayUrl = (url: string) => url.trim().replace(/^https?:\/\//i, "");
+
+/** Ensures a URL is a valid http/https URL for PDF Link components, or returns null. */
+export const formatLinkUrl = (url: string): string | null => {
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    return parsed.href;
+  } catch {
+    return null;
+  }
 };
 
-/**
- * Ensures a URL starts with http/https for Link components
- */
-export const formatLinkUrl = (url: string) => {
-  return url.startsWith("http") ? url : `https://${url}`;
+/** Sanitizes an email address for mailto: links (strips whitespace and query delimiters). */
+export const formatMailtoUrl = (email: string): string | null => {
+  const clean = email.trim().replace(/[\s?#]/g, "");
+  return clean.includes("@") ? `mailto:${clean}` : null;
+};
+
+/** Sanitizes a phone string for tel: links. */
+export const formatTelUrl = (phone: string): string | null => {
+  const clean = phone.trim().replace(/[^0-9+().-]/g, "");
+  return clean ? `tel:${clean}` : null;
 };

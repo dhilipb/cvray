@@ -1,30 +1,20 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { StringDecoder } from "node:string_decoder";
+import {
+  appendReplay,
+  buildChildEnv,
+  killBridge,
+  MAX_STDOUT_BUFFER_CHARS,
+  safeSend,
+  writeBridgeMessage,
+  WS_CLOSE_REPLACED,
+} from "./ptyHelpers.mjs";
 import { buildExtendedPath, clampInt, resolveAgentCommand, VALID_AGENTS } from "./ptyResolve.mjs";
-
-function safeSend(ws, payload) {
-  if (ws.readyState === 1) ws.send(JSON.stringify(payload));
-}
 
 /* --------- Persistent Sessions (survive page refresh) --------- */
 
-const MAX_REPLAY_CHARS = 200_000;
 const sessions = new Map(); // agent -> session
-
-function killBridge(bridge) {
-  try {
-    if (bridge.stdin && !bridge.stdin.destroyed) bridge.stdin.end();
-  } catch {
-    // Ignore closed stdin
-  }
-  if (bridge.exitCode === null && !bridge.killed) {
-    bridge.kill("SIGTERM");
-    setTimeout(() => {
-      if (bridge.exitCode === null && !bridge.killed) bridge.kill("SIGKILL");
-    }, 1500).unref();
-  }
-}
 
 function createSession(agent, cols, rows, port) {
   const cwd = process.cwd();
@@ -35,26 +25,27 @@ function createSession(agent, cols, rows, port) {
     [path.join(cwd, "scripts", "pty-bridge.py"), resolved.command, ...resolved.args],
     {
       cwd,
-      env: {
-        ...process.env,
-        PATH: extendedPath,
-        TERM: "xterm-256color",
-        COLORTERM: "truecolor",
-        CVRAY_APP_URL: `http://localhost:${port}`,
-        CVRAY_DATA_DIR: path.join(cwd, "data"),
-        COLUMNS: String(cols),
-        LINES: String(rows),
-      },
+      env: buildChildEnv(cwd, extendedPath, port, cols, rows),
       stdio: ["pipe", "pipe", "pipe"],
     },
   );
-  // shortcut: replay buffer is raw text capped at MAX_REPLAY_CHARS, upgrade to a headless xterm snapshot if replay garbles.
-  const session = { agent, bridge, resolved, ws: null, replay: "", exitCode: null };
+  // Prevent unhandled EPIPE if the bridge exits while a client sends input/resize.
+  bridge.stdin.on("error", () => {});
+
+  const session = {
+    agent,
+    bridge,
+    resolved,
+    ws: null,
+    replayChunks: [],
+    replayChars: 0,
+    exitCode: null,
+  };
   const decoder = new StringDecoder("utf8");
   let stdoutBuffer = "";
 
   const output = (data) => {
-    session.replay = (session.replay + data).slice(-MAX_REPLAY_CHARS);
+    appendReplay(session, data);
     if (session.ws) safeSend(session.ws, { type: "output", data });
   };
   const emitExit = (code) => {
@@ -70,6 +61,9 @@ function createSession(agent, cols, rows, port) {
 
   bridge.stdout.on("data", (chunk) => {
     stdoutBuffer += chunk.toString("utf8");
+    if (stdoutBuffer.length > MAX_STDOUT_BUFFER_CHARS) {
+      stdoutBuffer = stdoutBuffer.slice(-MAX_STDOUT_BUFFER_CHARS);
+    }
     const lines = stdoutBuffer.split("\n");
     stdoutBuffer = lines.pop() ?? "";
     for (let i = 0; i < lines.length; i += 1) {
@@ -110,6 +104,7 @@ export function attachTerminalSession(ws, url, port) {
   const rows = clampInt(url.searchParams.get("rows"), 30, 1, 200);
 
   let session = sessions.get(agent);
+  const isReattach = Boolean(session && url.searchParams.get("restart") !== "1");
   if (session && url.searchParams.get("restart") === "1") {
     sessions.delete(agent);
     killBridge(session.bridge);
@@ -119,13 +114,24 @@ export function attachTerminalSession(ws, url, port) {
     session = createSession(agent, cols, rows, port);
     sessions.set(agent, session);
   }
-  // Newest tab wins; the old socket is detached, not killing the PTY.
-  if (session.ws && session.ws !== ws) session.ws.close();
+  // Newest tab wins; close old socket with custom code so it doesn't fight-reconnect.
+  if (session.ws && session.ws !== ws) {
+    try {
+      session.ws.close(WS_CLOSE_REPLACED, "Session attached in another tab");
+    } catch {
+      // Already closing
+    }
+  }
   session.ws = ws;
   const { bridge, resolved } = session;
 
-  safeSend(ws, { type: "ready", agent, command: resolved.command, cwd: process.cwd() });
-  if (session.replay) safeSend(ws, { type: "output", data: session.replay });
+  safeSend(ws, { type: "ready", agent, command: path.basename(resolved.command) });
+  if (session.replayChunks.length > 0) {
+    safeSend(ws, { type: "output", data: session.replayChunks.join("") });
+  }
+  if (isReattach && session.exitCode === null) {
+    writeBridgeMessage(bridge, { type: "resize", cols, rows });
+  }
   if (session.exitCode !== null) safeSend(ws, { type: "exit", code: session.exitCode });
 
   ws.on("message", (raw) => {
@@ -135,13 +141,13 @@ export function attachTerminalSession(ws, url, port) {
     } catch {
       return;
     }
-    if (!msg || typeof msg !== "object" || !bridge.stdin || bridge.stdin.destroyed) return;
+    if (!msg || typeof msg !== "object") return;
     if (msg.type === "input" && typeof msg.data === "string") {
-      bridge.stdin.write(`${JSON.stringify({ type: "input", data: msg.data })}\n`);
+      writeBridgeMessage(bridge, { type: "input", data: msg.data });
     } else if (msg.type === "resize") {
       const c = clampInt(msg.cols, cols, 2, 500);
       const r = clampInt(msg.rows, rows, 1, 200);
-      bridge.stdin.write(`${JSON.stringify({ type: "resize", cols: c, rows: r })}\n`);
+      writeBridgeMessage(bridge, { type: "resize", cols: c, rows: r });
     }
   });
 

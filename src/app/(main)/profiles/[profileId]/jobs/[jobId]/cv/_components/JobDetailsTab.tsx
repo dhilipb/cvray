@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Alert, Box, Button, Grid, TextField, Typography } from "@mui/material";
 import { TOKENS } from "@/theme";
 
@@ -31,15 +31,25 @@ export function JobDetailsTab({ job, profileId, jobId, onUpdate }: JobDetailsTab
   const [role, setRole] = useState(job.role);
   const [company, setCompany] = useState(job.company);
   const [description, setDescription] = useState(job.jobDescription || "");
+  const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    return () => {
+      if (successTimerRef.current) clearTimeout(successTimerRef.current);
+    };
+  }, []);
+
+  // Only sync external updates when the user doesn't have unsaved edits in the form.
+  useEffect(() => {
+    if (dirty) return;
     setRole(job.role);
     setCompany(job.company);
     setDescription(job.jobDescription || "");
-  }, [job.role, job.company, job.jobDescription]);
+  }, [job.role, job.company, job.jobDescription, dirty]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -53,9 +63,11 @@ export function JobDetailsTab({ job, profileId, jobId, onUpdate }: JobDetailsTab
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
+        setDirty(false);
         setSaveSuccess(true);
         onUpdate({ role, company, jobDescription: description });
-        setTimeout(() => setSaveSuccess(false), 3000);
+        if (successTimerRef.current) clearTimeout(successTimerRef.current);
+        successTimerRef.current = setTimeout(() => setSaveSuccess(false), 3000);
       } else {
         setSaveError(data.error || "Failed to save job details");
       }
@@ -78,7 +90,10 @@ export function JobDetailsTab({ job, profileId, jobId, onUpdate }: JobDetailsTab
             size="small"
             label="Role"
             value={role}
-            onChange={(e) => setRole(e.target.value)}
+            onChange={(e) => {
+              setRole(e.target.value);
+              setDirty(true);
+            }}
           />
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
@@ -87,7 +102,10 @@ export function JobDetailsTab({ job, profileId, jobId, onUpdate }: JobDetailsTab
             size="small"
             label="Company"
             value={company}
-            onChange={(e) => setCompany(e.target.value)}
+            onChange={(e) => {
+              setCompany(e.target.value);
+              setDirty(true);
+            }}
           />
         </Grid>
         <Grid size={{ xs: 12 }}>
@@ -97,7 +115,10 @@ export function JobDetailsTab({ job, profileId, jobId, onUpdate }: JobDetailsTab
             multiline
             rows={14}
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(e) => {
+              setDescription(e.target.value);
+              setDirty(true);
+            }}
           />
         </Grid>
       </Grid>

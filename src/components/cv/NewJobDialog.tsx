@@ -47,13 +47,16 @@ export function NewJobDialog({ open, profileId, profiles, job, onClose }: NewJob
 
   const [selectedProfileId, setSelectedProfileId] = useState(profileId);
   const [saving, setSaving] = useState(false);
+  const [hydratingJd, setHydratingJd] = useState(false);
+  const [jdLoaded, setJdLoaded] = useState(true);
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [form, setForm] = useState<JobFormValues>(EMPTY_FORM);
 
   useEffect(() => {
     if (!open) return;
     setDialogError(null);
-    setSelectedProfileId(job?.userProfileId ?? profileId);
+    const targetProfileId = job?.userProfileId ?? profileId;
+    setSelectedProfileId(targetProfileId);
     setForm(
       job
         ? {
@@ -66,11 +69,41 @@ export function NewJobDialog({ open, profileId, profiles, job, onClose }: NewJob
           }
         : EMPTY_FORM,
     );
+
+    // /api/applications omits jobDescription; hydrate full record so editing never wipes it.
+    if (!job || job.jobDescription !== undefined) {
+      setHydratingJd(false);
+      setJdLoaded(true);
+      return;
+    }
+
+    const controller = new AbortController();
+    setHydratingJd(true);
+    setJdLoaded(false);
+    void fetch(`/api/profiles/${targetProfileId}/jobs/${job.id}`, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { success?: boolean; job?: { jobDescription?: string | null } } | null) => {
+        if (controller.signal.aborted) return;
+        if (data?.success && data.job) {
+          setForm((prev) => ({ ...prev, jobDescription: data.job?.jobDescription ?? "" }));
+          setJdLoaded(true);
+        }
+      })
+      .catch(() => {
+        // Keep jdLoaded=false so submit omits jobDescription instead of wiping it
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setHydratingJd(false);
+      });
+
+    return () => controller.abort();
   }, [open, job, profileId]);
 
-  const urlInvalid = Boolean(form.url && !/^https?:\/\//i.test(form.url.trim()));
+  const trimmedUrl = form.url.trim();
+  const urlInvalid = Boolean(trimmedUrl && !/^https?:\/\//i.test(trimmedUrl));
   const canSubmit =
     !saving &&
+    !hydratingJd &&
     Boolean(selectedProfileId) &&
     (!isEdit || (Boolean(form.company.trim()) && Boolean(form.role.trim()))) &&
     !urlInvalid;
@@ -84,12 +117,23 @@ export function NewJobDialog({ open, profileId, profiles, job, onClose }: NewJob
       const endpoint = isEdit
         ? `/api/profiles/${selectedProfileId}/jobs/${job?.id}`
         : `/api/profiles/${selectedProfileId}/jobs`;
+      const payload: Record<string, unknown> = {
+        company: form.company,
+        role: form.role,
+        url: trimmedUrl,
+        status: form.status,
+        notes: form.notes,
+      };
+      if (!isEdit || jdLoaded) {
+        payload.jobDescription = form.jobDescription;
+      }
+
       const res = await fetch(endpoint, {
         method: isEdit ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, url: form.url.trim() }),
+        body: JSON.stringify(payload),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
         const prompt = isEdit ? null : buildNewJobPrompt(data.job.id, form);
         if (prompt) sendCommand(prompt);
@@ -131,7 +175,10 @@ export function NewJobDialog({ open, profileId, profiles, job, onClose }: NewJob
           selectedProfileId={selectedProfileId}
           profiles={profiles}
           onProfileChange={setSelectedProfileId}
-          onChange={(k, v) => setForm((prev) => ({ ...prev, [k]: v }))}
+          onChange={(k, v) => {
+            if (k === "jobDescription") setJdLoaded(true);
+            setForm((prev) => ({ ...prev, [k]: v }));
+          }}
         />
       </DialogContent>
 
@@ -147,9 +194,17 @@ export function NewJobDialog({ open, profileId, profiles, job, onClose }: NewJob
           variant="contained"
           type="submit"
           disabled={!canSubmit}
-          startIcon={saving ? <CircularProgress size={14} color="inherit" /> : undefined}
+          startIcon={
+            saving || hydratingJd ? <CircularProgress size={14} color="inherit" /> : undefined
+          }
         >
-          {saving ? "Saving..." : isEdit ? "Save Changes" : "Create Application"}
+          {saving
+            ? "Saving..."
+            : hydratingJd
+              ? "Loading..."
+              : isEdit
+                ? "Save Changes"
+                : "Create Application"}
         </Button>
       </DialogActions>
     </Dialog>

@@ -1,5 +1,6 @@
 import path from "path";
 import type { JobWithProfileSummary, StoredJob, StoredProfile } from "@/lib/types";
+import { clearContextForDeleted } from "./context";
 import {
   atomicWriteJson,
   deleteFileIfExists,
@@ -10,6 +11,7 @@ import {
   isSafeId,
   listJsonFiles,
   readJsonSafe,
+  withFileLock,
 } from "./fsUtils";
 import { getProfile } from "./profiles";
 
@@ -62,7 +64,7 @@ export async function listJobs(profileId?: string): Promise<StoredJob[]> {
       filtered.push(item);
     }
   }
-  filtered.sort((a, b) => new Date(b.appliedAt).getTime() - new Date(a.appliedAt).getTime());
+  filtered.sort((a, b) => (b.appliedAt || "").localeCompare(a.appliedAt || ""));
   return filtered;
 }
 
@@ -78,7 +80,7 @@ export async function listAllJobsWithProfile(): Promise<JobWithProfileSummary[]>
     profileNames.set(profiles[i].id, profiles[i].name);
   }
 
-  jobs.sort((a, b) => new Date(b.appliedAt).getTime() - new Date(a.appliedAt).getTime());
+  jobs.sort((a, b) => (b.appliedAt || "").localeCompare(a.appliedAt || ""));
 
   const result: JobWithProfileSummary[] = [];
   for (let i = 0; i < jobs.length; i += 1) {
@@ -119,6 +121,9 @@ export async function getJobWithProfile(
 }
 
 export async function createJob(input: CreateJobInput): Promise<StoredJob> {
+  if (!isSafeId(input.userProfileId)) {
+    throw new Error(`Invalid profile ID: ${input.userProfileId}`);
+  }
   await ensureDataDirs();
   const now = new Date().toISOString();
   const record: StoredJob = {
@@ -143,24 +148,28 @@ export async function updateJob(
   patch: UpdateJobInput,
   profileId?: string,
 ): Promise<StoredJob | null> {
-  const existing = await getJob(jobId, profileId);
-  if (!existing) return null;
+  if (!isSafeId(jobId)) return null;
+  return withFileLock(`job:${jobId}`, async () => {
+    const existing = await getJob(jobId, profileId);
+    if (!existing) return null;
 
-  const updated: StoredJob = {
-    ...existing,
-    company: patch.company !== undefined ? patch.company : existing.company,
-    role: patch.role !== undefined ? patch.role : existing.role,
-    status: patch.status !== undefined ? patch.status : existing.status,
-    url: patch.url !== undefined ? patch.url : existing.url,
-    jobDescription:
-      patch.jobDescription !== undefined ? patch.jobDescription : existing.jobDescription,
-    tweakedCvJson: patch.tweakedCvJson !== undefined ? patch.tweakedCvJson : existing.tweakedCvJson,
-    notes: patch.notes !== undefined ? patch.notes : existing.notes,
-    updatedAt: new Date().toISOString(),
-  };
+    const updated: StoredJob = {
+      ...existing,
+      company: patch.company !== undefined ? patch.company : existing.company,
+      role: patch.role !== undefined ? patch.role : existing.role,
+      status: patch.status !== undefined ? patch.status : existing.status,
+      url: patch.url !== undefined ? patch.url : existing.url,
+      jobDescription:
+        patch.jobDescription !== undefined ? patch.jobDescription : existing.jobDescription,
+      tweakedCvJson:
+        patch.tweakedCvJson !== undefined ? patch.tweakedCvJson : existing.tweakedCvJson,
+      notes: patch.notes !== undefined ? patch.notes : existing.notes,
+      updatedAt: new Date().toISOString(),
+    };
 
-  await atomicWriteJson(jobFilePath(jobId), updated);
-  return updated;
+    await atomicWriteJson(jobFilePath(jobId), updated);
+    return updated;
+  });
 }
 
 export async function duplicateJob(jobId: string, profileId?: string): Promise<StoredJob | null> {
@@ -180,7 +189,12 @@ export async function duplicateJob(jobId: string, profileId?: string): Promise<S
 }
 
 export async function deleteJob(jobId: string, profileId?: string): Promise<boolean> {
-  const existing = await getJob(jobId, profileId);
-  if (!existing) return false;
-  return deleteFileIfExists(jobFilePath(jobId));
+  if (!isSafeId(jobId)) return false;
+  return withFileLock(`job:${jobId}`, async () => {
+    const existing = await getJob(jobId, profileId);
+    if (!existing) return false;
+    const removed = await deleteFileIfExists(jobFilePath(jobId));
+    if (removed) await clearContextForDeleted({ jobId });
+    return removed;
+  });
 }

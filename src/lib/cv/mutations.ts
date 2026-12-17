@@ -9,8 +9,10 @@ import type {
 import { DEFAULT_SECTIONS_ORDER } from "./sections";
 import { cvSchema } from "@/lib/schemas/cv";
 
-/** Upper bound on persisted CV JSON, so runaway model output can't bloat the DB. */
+/** Upper bound on persisted CV JSON, so runaway model output can't bloat storage. */
 export const MAX_CV_JSON_LENGTH = 150_000;
+
+const BLOCKED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 const EMPTY_CV: CVData = {
   name: "",
@@ -24,6 +26,40 @@ const EMPTY_CV: CVData = {
   certifications: [],
 };
 
+function sanitizeJsonValue(val: unknown): unknown {
+  if (val === null || val === undefined) return undefined;
+  if (Array.isArray(val)) {
+    const cleaned: unknown[] = [];
+    for (let i = 0; i < val.length; i += 1) {
+      const item = sanitizeJsonValue(val[i]);
+      if (item !== undefined) cleaned.push(item);
+    }
+    return cleaned;
+  }
+  if (typeof val === "object") {
+    const out: Record<string, unknown> = {};
+    const entries = Object.entries(val as Record<string, unknown>);
+    for (let i = 0; i < entries.length; i += 1) {
+      const [k, v] = entries[i];
+      if (BLOCKED_KEYS.has(k) || v === null || v === undefined) continue;
+      const cleaned = sanitizeJsonValue(v);
+      if (cleaned !== undefined) out[k] = cleaned;
+    }
+    return out;
+  }
+  return val;
+}
+
+function stripUndefined<T extends object>(obj: T): Partial<T> {
+  const out: Record<string, unknown> = {};
+  const entries = Object.entries(obj);
+  for (let i = 0; i < entries.length; i += 1) {
+    const [k, v] = entries[i];
+    if (!BLOCKED_KEYS.has(k) && v !== undefined) out[k] = v;
+  }
+  return out as Partial<T>;
+}
+
 /**
  * Parses untrusted/legacy CV data (string or object) into a valid CVData, filling missing
  * required fields. Returns null if it can't be made valid or is too large.
@@ -31,6 +67,7 @@ const EMPTY_CV: CVData = {
 export function parseCv(raw: unknown): CVData | null {
   let value = raw;
   if (typeof raw === "string") {
+    if (raw.length > MAX_CV_JSON_LENGTH * 2) return null;
     try {
       value = JSON.parse(raw);
     } catch {
@@ -38,8 +75,8 @@ export function parseCv(raw: unknown): CVData | null {
     }
   }
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  // Drop nulls (common in LLM-extracted JSON) so defaults apply instead of failing validation.
-  const defined = Object.fromEntries(Object.entries(value).filter(([, v]) => v != null));
+  // Recursively drop nulls (common in LLM-extracted JSON) and prototype keys before validation.
+  const defined = sanitizeJsonValue(value) as Record<string, unknown>;
   const result = cvSchema.safeParse({ ...EMPTY_CV, ...defined });
   if (!result.success) return null;
   if (JSON.stringify(result.data).length > MAX_CV_JSON_LENGTH) return null;
@@ -71,8 +108,6 @@ interface MutationArgs {
   label?: string;
   value?: string;
   cvData?: CVData;
-  templateId?: string;
-  themeId?: string;
   sectionId?: string;
   hidden?: boolean;
 }
@@ -87,13 +122,6 @@ export function applyCvMutation(currentCv: CVData, toolName: string, args: Mutat
   const cv = { ...currentCv };
 
   switch (toolName) {
-    case "updateTemplateOrTheme": {
-      return {
-        ...cv,
-        templateId: args.templateId ?? cv.templateId,
-        themeId: args.themeId ?? cv.themeId,
-      };
-    }
     case "updatePersonalInfo": {
       return {
         ...cv,
@@ -126,7 +154,7 @@ export function applyCvMutation(currentCv: CVData, toolName: string, args: Mutat
       if (isValidIndex(args.index, experience.length) && args.experience) {
         experience[args.index] = {
           ...experience[args.index],
-          ...args.experience,
+          ...stripUndefined(args.experience),
         };
       }
       return {
@@ -165,7 +193,7 @@ export function applyCvMutation(currentCv: CVData, toolName: string, args: Mutat
       if (isValidIndex(args.index, education.length) && args.education) {
         education[args.index] = {
           ...education[args.index],
-          ...args.education,
+          ...stripUndefined(args.education),
         };
       }
       return {
@@ -217,16 +245,17 @@ export function applyCvMutation(currentCv: CVData, toolName: string, args: Mutat
       };
     }
     case "updateSectionLabels": {
+      if (!args.sectionLabels || typeof args.sectionLabels !== "object") return cv;
       return {
         ...cv,
         sectionLabels: {
           ...(cv.sectionLabels || {}),
-          ...args.sectionLabels,
+          ...stripUndefined(args.sectionLabels),
         },
       };
     }
     case "reorderSections": {
-      if (!args.sectionsOrder) return cv;
+      if (!Array.isArray(args.sectionsOrder)) return cv;
       // Drop unknown/duplicate IDs so a bad model call can't add phantom sections.
       const known = new Set([
         ...DEFAULT_SECTIONS_ORDER,
@@ -239,6 +268,11 @@ export function applyCvMutation(currentCv: CVData, toolName: string, args: Mutat
     }
     case "setSectionVisibility": {
       if (!args.sectionId || args.hidden === undefined) return cv;
+      const known = new Set([
+        ...DEFAULT_SECTIONS_ORDER,
+        ...(cv.customSections || []).map((s) => s.id),
+      ]);
+      if (!known.has(args.sectionId)) return cv;
       const hidden = new Set(cv.hiddenSections || []);
       if (args.hidden) hidden.add(args.sectionId);
       else hidden.delete(args.sectionId);
@@ -250,7 +284,7 @@ export function applyCvMutation(currentCv: CVData, toolName: string, args: Mutat
       return { ...cv, hiddenSections: [...hidden], sectionsOrder };
     }
     case "updateCustomSection": {
-      if (!args.id) return cv;
+      if (!args.id || DEFAULT_SECTIONS_ORDER.includes(args.id)) return cv;
       const customSections = [...(cv.customSections || [])];
       const existingIdx = customSections.findIndex((s) => s.id === args.id);
 
@@ -321,9 +355,10 @@ export function applyCvMutation(currentCv: CVData, toolName: string, args: Mutat
     }
     case "updateCV": {
       // The tool's input *is* the CV (cvSchema), not `{ cvData }`. Merge so fields the
-      // model omits (cover letter, layout, theme) aren't silently wiped.
+      // model omits (cover letter) aren't silently wiped.
       const { cvData, ...full } = args as MutationArgs & Partial<CVData>;
-      const next = cvData ?? (full as Partial<CVData>);
+      const rawNext = cvData ?? (full as Partial<CVData>);
+      const next = stripUndefined(rawNext);
       if (!next.name && !next.experience) return cv;
       return { ...cv, ...next };
     }

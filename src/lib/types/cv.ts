@@ -65,6 +65,4 @@ export interface CVData {
   hiddenSections?: string[];
   customSections?: CustomSection[];
   sectionLabels?: SectionLabels;
-  templateId?: string;
-  themeId?: string;
 }

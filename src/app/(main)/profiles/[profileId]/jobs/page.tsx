@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, use, useMemo, useDeferredValue } from "react";
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useState, use } from "react";
 import { Button, Alert } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import { useRouter } from "next/navigation";
@@ -61,6 +61,18 @@ export default function JobsPage({ params }: { params: Promise<{ profileId: stri
     () => filterAndSortJobs(jobs, { statusFilter, query: deferredQuery, sortBy }),
     [jobs, deferredQuery, statusFilter, sortBy],
   );
+
+  const handleOpenJob = useCallback(
+    (j: Job) => {
+      router.push(`/profiles/${profileId}/jobs/${j.id}/cv`);
+    },
+    [router, profileId],
+  );
+
+  const handleEditJob = useCallback((j: Job) => {
+    setEditingJob(j);
+    setDialogOpen(true);
+  }, []);
 
   return (
     <PageContainer fill={tab === "cv"}>
@@ -129,12 +141,9 @@ export default function JobsPage({ params }: { params: Promise<{ profileId: stri
               setSearchQuery("");
               setStatusFilter("All");
             }}
-            onOpenJob={(j) => router.push(`/profiles/${profileId}/jobs/${j.id}/cv`)}
+            onOpenJob={handleOpenJob}
             onStatusChange={handleStatusChange}
-            onEdit={(j) => {
-              setEditingJob(j);
-              setDialogOpen(true);
-            }}
+            onEdit={handleEditJob}
             onDuplicate={handleDuplicate}
             onDelete={setDeletingJob}
           />

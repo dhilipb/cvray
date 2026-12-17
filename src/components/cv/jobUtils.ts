@@ -29,7 +29,17 @@ export interface Job {
 /* --------- Helpers --------- */
 
 /** Only http(s) links are rendered as anchors; blocks javascript: and similar schemes. */
-export const isSafeUrl = (url?: string | null): url is string => !!url && /^https?:\/\//i.test(url);
+export function isSafeUrl(url?: string | null): url is string {
+  if (!url) return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
 
 const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
@@ -42,7 +52,9 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
 ];
 
 export function relativeTime(date: string | Date): string {
-  const seconds = (new Date(date).getTime() - Date.now()) / 1000;
+  const ts = new Date(date).getTime();
+  if (!Number.isFinite(ts)) return "unknown";
+  const seconds = (ts - Date.now()) / 1000;
   for (let i = 0; i < UNITS.length; i += 1) {
     const [unit, size] = UNITS[i];
     if (Math.abs(seconds) >= size) {
@@ -54,7 +66,11 @@ export function relativeTime(date: string | Date): string {
 
 /* --------- Filtering & Sorting --------- */
 
-const toTime = (d?: string) => (d ? new Date(d).getTime() : 0);
+const toTime = (d?: string) => {
+  if (!d) return 0;
+  const ts = new Date(d).getTime();
+  return Number.isFinite(ts) ? ts : 0;
+};
 
 export function countJobStatuses<T extends Job>(
   jobs: T[],

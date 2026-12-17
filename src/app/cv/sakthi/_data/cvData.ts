@@ -150,6 +150,6 @@ Sincerely,
 Sakthi Buddha`,
   other: {
     label: "<strong>Right to Work</strong>",
-    value: "No sponsorship required - Spouse visa with full working rights",
+    value: "No sponsorship required - Spouse visa with ILR",
   },
 };

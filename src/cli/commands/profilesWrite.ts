@@ -35,7 +35,7 @@ async function resolveInitialCv(
   const raw = await readTextFile(cvFile);
   const trimmed = raw.trim();
 
-  if (isJsonFilePath(cvFile) || trimmed.startsWith("{")) {
+  if (isJsonFilePath(cvFile)) {
     const parsed = parseCv(trimmed);
     if (!parsed) {
       die(`CV file "${cvFile}" is not valid CVData JSON.`);
@@ -45,6 +45,17 @@ async function resolveInitialCv(
       originalCvText: "",
       resolvedEmail: email ?? (parsed.email || null),
     };
+  }
+
+  if (trimmed.startsWith("{")) {
+    const parsed = parseCv(trimmed);
+    if (parsed) {
+      return {
+        parsedProfileJson: JSON.stringify(parsed),
+        originalCvText: "",
+        resolvedEmail: email ?? (parsed.email || null),
+      };
+    }
   }
 
   const baseCv = parseCv({ name, email: email ?? "" });

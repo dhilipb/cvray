@@ -99,12 +99,6 @@ export const CV_MUTATION_TOOLS: readonly CvToolSpec[] = [
     argsShape: "{ content: string }",
   },
   {
-    name: "updateTemplateOrTheme",
-    description: "Change PDF template and/or color theme",
-    argsShape:
-      "{ templateId?: modern|minimalist|professional|creative, themeId?: emerald|blue|violet|amber|rose|slate }",
-  },
-  {
     name: "updateCV",
     description: "Merge full or partial CVData fields",
     argsShape: "{ cvData?: CVData } | Partial<CVData>",

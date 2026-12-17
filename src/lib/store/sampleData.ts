@@ -53,8 +53,6 @@ const SAMPLE_CV: CVData = {
   certifications: [{ name: "AWS Certified Solutions Architect - Associate", date: "May 2024" }],
   coverLetter:
     "Dear Hiring Team,\n\nI am excited to apply for the **Staff Product Engineer** role at **Linear Systems**. Over the past **8+ years**, I have designed and shipped fast TypeScript applications, developer CLIs, and resilient backend services.\n\nAt **Northstar Payments**, I led our Next.js merchant workspace, maintaining **sub-650ms p95** render performance while cutting checkout errors by **64%**. I thrive in focused product teams that value craftsmanship and direct user impact.\n\nBest regards,\nAlex Morgan",
-  templateId: "modern",
-  themeId: "emerald",
 };
 
 export async function seedSampleWorkspace() {

@@ -57,9 +57,5 @@ Font.registerHyphenationCallback((word) =>
   word.length > 30 ? (word.match(/.{1,20}/g) ?? [word]) : [word],
 );
 
-export * from "./creative";
-export * from "./minimalist";
 export * from "./modern";
-export * from "./professional";
 export * from "./constants";
-export { COLOR_THEMES, DEFAULT_THEME, type ColorPalette, type ThemeId } from "./themes";

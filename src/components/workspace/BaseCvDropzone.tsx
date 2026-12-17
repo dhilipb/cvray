@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Box, Button, Paper, Stack, Typography } from "@mui/material";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
@@ -24,6 +24,7 @@ export function BaseCvDropzone({
   onLoadSample,
 }: BaseCvDropzoneProps) {
   const [dragging, setDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -44,7 +45,11 @@ export function BaseCvDropzone({
         e.preventDefault();
         setDragging(true);
       }}
-      onDragLeave={() => setDragging(false)}
+      onDragLeave={(e: React.DragEvent<HTMLDivElement>) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setDragging(false);
+        }
+      }}
       onDrop={handleDrop}
       sx={{
         p: { xs: 3, sm: 4 },
@@ -86,10 +91,14 @@ export function BaseCvDropzone({
         spacing={1.25}
         sx={{ justifyContent: "center", flexWrap: "wrap", gap: 1 }}
       >
-        <Button component="label" variant="contained" startIcon={<CloudUploadIcon />}>
+        <Button
+          variant="contained"
+          startIcon={<CloudUploadIcon />}
+          onClick={() => fileInputRef.current?.click()}
+        >
           Upload Base CV (PDF / TXT)
-          <input type="file" hidden accept=".pdf,.txt" onChange={handleInput} />
         </Button>
+        <input ref={fileInputRef} type="file" hidden accept=".pdf,.txt" onChange={handleInput} />
         <Button variant="outlined" onClick={onOpenDialog}>
           Create Blank Base CV
         </Button>

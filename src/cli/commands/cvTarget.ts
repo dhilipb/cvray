@@ -67,7 +67,8 @@ export async function resolveCvTarget(args: ParsedArgs): Promise<ResolvedCvTarge
       label: `job ${job.id} (${job.role} @ ${job.company})`,
       cv,
       save: async (next: CVData) => {
-        await updateJob(job.id, { tweakedCvJson: JSON.stringify(next) });
+        const updated = await updateJob(job.id, { tweakedCvJson: JSON.stringify(next) });
+        if (!updated) die(`Failed to save: job ${job.id} no longer exists.`);
       },
     };
   }
@@ -84,7 +85,11 @@ export async function resolveCvTarget(args: ParsedArgs): Promise<ResolvedCvTarge
     label: `profile ${profile.id} (${profile.name})`,
     cv,
     save: async (next: CVData) => {
-      await updateProfile(profile.id, { parsedProfileJson: JSON.stringify(next) });
+      const updated = await updateProfile(profile.id, {
+        email: next.email?.trim() || null,
+        parsedProfileJson: JSON.stringify(next),
+      });
+      if (!updated) die(`Failed to save: profile ${profile.id} no longer exists.`);
     },
   };
 }

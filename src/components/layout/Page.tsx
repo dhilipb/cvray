@@ -103,7 +103,7 @@ export function PageHeader({
           {subtitle}
         </Typography>
       )}
-      {!subtitle && <Box sx={{ flex: 1 }} />}
+      <Box sx={{ flex: 1, display: subtitle ? { xs: "block", md: "none" } : "block" }} />
       {actions && (
         <Stack direction="row" sx={{ gap: 0.75, py: 0.75, flexWrap: "wrap", flexShrink: 0 }}>
           {actions}

@@ -91,9 +91,14 @@ export function FileDropPicker({ selectedFile, onSelect, onClear }: FileDropPick
         e.preventDefault();
         setDragging(true);
       }}
-      onDragLeave={() => setDragging(false)}
+      onDragLeave={(e: React.DragEvent<HTMLLabelElement>) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setDragging(false);
+        }
+      }}
       onDrop={handleDrop}
       sx={{
+        position: "relative",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -108,6 +113,11 @@ export function FileDropPicker({ selectedFile, onSelect, onClear }: FileDropPick
         textAlign: "center",
         transition: "border-color 0.15s",
         "&:hover": { borderColor: TOKENS.accent },
+        "&:focus-within": {
+          borderColor: TOKENS.accent,
+          outline: `2px solid ${TOKENS.accent}`,
+          outlineOffset: 2,
+        },
       }}
     >
       <CloudUploadIcon sx={{ fontSize: 28, color: TOKENS.accent }} />
@@ -117,7 +127,22 @@ export function FileDropPicker({ selectedFile, onSelect, onClear }: FileDropPick
       <Typography variant="caption" sx={{ color: TOKENS.inkMuted }}>
         PDF or TXT · max 5 MB · Leave empty to start from a blank template
       </Typography>
-      <input type="file" hidden accept=".pdf,.txt" onChange={handleFileChange} />
+      <input
+        type="file"
+        accept=".pdf,.txt"
+        onChange={handleFileChange}
+        style={{
+          position: "absolute",
+          width: 1,
+          height: 1,
+          padding: 0,
+          margin: -1,
+          overflow: "hidden",
+          clip: "rect(0, 0, 0, 0)",
+          whiteSpace: "nowrap",
+          border: 0,
+        }}
+      />
     </Box>
   );
 }

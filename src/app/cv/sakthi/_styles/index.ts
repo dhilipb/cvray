@@ -3,10 +3,15 @@ import { getGoogleFontUrl } from "../_utils/fontLoader";
 
 /* --------- Font Registration --------- */
 
+let fontsRegistered = false;
+
 /**
- * Register a global hyphenation callback that returns the original word to disable hyphenation.
+ * Register a global hyphenation callback that keeps normal words whole while chunking
+ * very long tokens (URLs, emails) so they wrap instead of overflowing the page.
  */
-Font.registerHyphenationCallback((word) => [word]);
+Font.registerHyphenationCallback((word) =>
+  word.length > 30 ? (word.match(/.{1,20}/g) ?? [word]) : [word],
+);
 
 /**
  * Helper to register a Google Font family with standard weights.
@@ -27,9 +32,11 @@ const registerFontFamily = async (family: string) => {
 };
 
 /**
- * Register fonts asynchronously before rendering the PDF.
+ * Register fonts asynchronously once before rendering the PDF.
  */
 export async function registerFonts() {
+  if (fontsRegistered) return;
+  fontsRegistered = true;
   await Promise.all([
     registerFontFamily("Inter"),
     registerFontFamily("Playfair Display"),

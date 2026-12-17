@@ -32,13 +32,17 @@ export class GeminiWebpackPlugin {
         "gemini",
         [
           "--prompt-interactive",
-          "--yolo",
           `I've detected compilation errors in the dev server:\n\n\`\`\`\n${errors}\n\`\`\`\n\nPlease fix them.`,
         ],
         {
           stdio: "inherit",
         },
       );
+
+      gemini.on("error", (err) => {
+        this.geminiInProgress = false;
+        console.error("[Gemini Plugin] Failed to launch gemini CLI:", err.message);
+      });
 
       gemini.on("close", () => {
         this.geminiInProgress = false;

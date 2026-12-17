@@ -17,14 +17,29 @@ export function clampInt(value, fallback, min, max) {
 }
 
 export function buildExtendedPath(cwd) {
+  const home = os.homedir();
   const candidates = [
     path.join(cwd, "bin"),
     path.dirname(process.execPath),
     "/opt/homebrew/bin",
     "/usr/local/bin",
-    path.join(os.homedir(), ".local", "bin"),
+    path.join(home, ".local", "bin"),
     ...(process.env.PATH || "").split(path.delimiter),
   ];
+
+  // Include nvm-managed Node bin directories so UI detection and PTY spawner agree.
+  const nvmDir = path.join(home, ".nvm", "versions", "node");
+  try {
+    const entries = fs.readdirSync(nvmDir, { withFileTypes: true });
+    for (let i = 0; i < entries.length; i += 1) {
+      if (entries[i].isDirectory()) {
+        candidates.push(path.join(nvmDir, entries[i].name, "bin"));
+      }
+    }
+  } catch {
+    // ~/.nvm not present
+  }
+
   const seen = new Set();
   const ordered = [];
   for (let i = 0; i < candidates.length; i += 1) {
@@ -37,25 +52,40 @@ export function buildExtendedPath(cwd) {
   return ordered.join(path.delimiter);
 }
 
+function isExecutableFile(candidate) {
+  try {
+    if (!fs.statSync(candidate).isFile()) return false;
+    fs.accessSync(candidate, fs.constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function findExecutable(binaryName, extendedPath) {
   const dirs = extendedPath.split(path.delimiter);
   for (let i = 0; i < dirs.length; i += 1) {
     if (!dirs[i]) continue;
     const candidate = path.join(dirs[i], binaryName);
-    try {
-      if (fs.statSync(candidate).isFile()) {
-        fs.accessSync(candidate, fs.constants.X_OK);
-        return candidate;
-      }
-    } catch {
-      // Continue searching PATH entries
-    }
+    if (isExecutableFile(candidate)) return candidate;
   }
   return null;
 }
 
+function resolveDefaultShell() {
+  const candidates = [];
+  if (process.env.SHELL && process.env.SHELL.trim()) {
+    candidates.push(process.env.SHELL.trim());
+  }
+  candidates.push("/bin/zsh", "/bin/bash", "/bin/sh");
+  for (let i = 0; i < candidates.length; i += 1) {
+    if (isExecutableFile(candidates[i])) return candidates[i];
+  }
+  return "/bin/sh";
+}
+
 export function resolveAgentCommand(agent, extendedPath) {
-  const shellPath = process.env.SHELL || "/bin/zsh";
+  const shellPath = resolveDefaultShell();
   if (agent === "shell") return { command: shellPath, args: [], notice: null };
   const found = findExecutable(agent, extendedPath);
   if (found) return { command: found, args: [], notice: null };

@@ -49,8 +49,8 @@ export function SectionLayoutCard({ cv, disabled, onChange }: SectionLayoutCardP
     id;
 
   const isEmpty = (id: string) => {
-    if (id === "summary") return !cv.summary;
-    if (id === "other") return !cv.other;
+    if (id === "summary") return !cv.summary?.trim();
+    if (id === "other") return !cv.other?.label?.trim() && !cv.other?.value?.trim();
     if (id === "skills" || id === "experience" || id === "education" || id === "certifications") {
       return !cv[id]?.length;
     }

@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState, useEffect, use } from "react";
-import { Box, Alert, Stack, Skeleton, Button } from "@mui/material";
+import React, { use, useEffect, useState } from "react";
+import { Alert, Box, Button, Skeleton, Stack } from "@mui/material";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useTerminal } from "@/components/terminal/TerminalContext";
+import { ConfirmDialog } from "@/components/cv/ConfirmDialog";
 import CVWizard from "@/components/cv/CVWizard";
 import { Toast } from "@/components/cv/Toast";
+import { useTerminal } from "@/components/terminal/TerminalContext";
 import { EditProfileHeader } from "./_components/EditProfileHeader";
 import { useProfileEditor } from "./_components/useProfileEditor";
 
@@ -25,6 +26,8 @@ export default function ProfileEditPage({ params }: { params: Promise<{ profileI
   const { sendCommand, updatePageContext } = useTerminal();
 
   const [view, setView] = useState<"preview" | "edit">("preview");
+  const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
+
   const {
     loading,
     saving,
@@ -35,6 +38,7 @@ export default function ProfileEditPage({ params }: { params: Promise<{ profileI
     version,
     current,
     wizardData,
+    refetch,
     handleChange,
     handleSave,
   } = useProfileEditor(profileId);
@@ -48,7 +52,10 @@ export default function ProfileEditPage({ params }: { params: Promise<{ profileI
   }, [updatePageContext, profileId, wizardData.profileName]);
 
   const goBack = () => {
-    if (dirty && !window.confirm("You have unsaved changes. Leave anyway?")) return;
+    if (dirty) {
+      setConfirmLeaveOpen(true);
+      return;
+    }
     router.push(`/profiles/${profileId}/jobs`);
   };
 
@@ -86,9 +93,14 @@ export default function ProfileEditPage({ params }: { params: Promise<{ profileI
           <Alert
             severity="error"
             action={
-              <Button color="inherit" size="small" onClick={() => router.push("/")}>
-                Back
-              </Button>
+              <Stack direction="row" spacing={1}>
+                <Button color="inherit" size="small" onClick={refetch}>
+                  Retry
+                </Button>
+                <Button color="inherit" size="small" onClick={() => router.push("/")}>
+                  Back
+                </Button>
+              </Stack>
             }
           >
             {loadError}
@@ -123,6 +135,19 @@ export default function ProfileEditPage({ params }: { params: Promise<{ profileI
           </>
         )}
       </Box>
+
+      <ConfirmDialog
+        open={confirmLeaveOpen}
+        title="Discard unsaved changes?"
+        message="You have unsaved edits to your Base CV. Leaving now will discard them."
+        confirmLabel="Leave without saving"
+        destructive
+        onConfirm={() => {
+          setConfirmLeaveOpen(false);
+          router.push(`/profiles/${profileId}/jobs`);
+        }}
+        onClose={() => setConfirmLeaveOpen(false)}
+      />
 
       <Toast toast={toast} onClose={() => setToast(null)} />
     </Box>

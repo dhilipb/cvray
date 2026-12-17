@@ -1,8 +1,11 @@
+import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
 import { NextRequest, NextResponse } from "next/server";
 import { createProfile, getDataDir } from "@/lib/store";
 import { createStarterCv, toPublicProfile } from "@/app/api/profiles/_lib";
+
+export const dynamic = "force-dynamic";
 
 /* --------- Constants & Helpers --------- */
 
@@ -22,6 +25,23 @@ function resolveMediaType(file: File): string | null {
   return null;
 }
 
+function hasValidContent(buffer: Buffer, mediaType: string): boolean {
+  if (mediaType === "application/pdf") {
+    // Allow optional UTF-8 BOM or leading whitespace before %PDF- header (within first 1024 bytes)
+    const head = buffer.subarray(0, Math.min(buffer.length, 1024)).toString("latin1");
+    return head.includes("%PDF-");
+  }
+  if (mediaType === "text/plain") {
+    // Reject binary files disguised as text/plain (NUL byte in first 8 KiB)
+    const sampleLen = Math.min(buffer.length, 8192);
+    for (let i = 0; i < sampleLen; i += 1) {
+      if (buffer[i] === 0) return false;
+    }
+    return true;
+  }
+  return false;
+}
+
 function deriveNameFromFile(fileName: string): string {
   return path
     .parse(fileName || "")
@@ -29,16 +49,19 @@ function deriveNameFromFile(fileName: string): string {
     .trim();
 }
 
-async function saveRawUpload(fileName: string, buffer: Buffer): Promise<string> {
+async function saveRawUpload(fileName: string, mediaType: string, buffer: Buffer): Promise<string> {
   const uploadsDir = path.join(getDataDir(), "uploads");
   await fs.mkdir(uploadsDir, { recursive: true });
-  const base = path.basename(fileName || "cv.pdf");
-  const sanitized =
-    base
+  const forcedExt = mediaType === "application/pdf" ? ".pdf" : ".txt";
+  const rawStem = path.parse(path.basename(fileName || "cv")).name;
+  const sanitizedStem =
+    rawStem
       .replace(/[^a-zA-Z0-9._-]/g, "_")
       .replace(/_+/g, "_")
-      .slice(0, 120) || "cv";
-  const fullPath = path.join(uploadsDir, `${Date.now()}-${sanitized}`);
+      .replace(/^\.+/, "")
+      .slice(0, 100) || "cv";
+  const suffix = crypto.randomBytes(4).toString("hex");
+  const fullPath = path.join(uploadsDir, `${Date.now()}-${suffix}-${sanitizedStem}${forcedExt}`);
   await fs.writeFile(fullPath, buffer);
   const rel = path.relative(process.cwd(), fullPath);
   return rel && !rel.startsWith("..") ? rel : fullPath;
@@ -80,16 +103,21 @@ export async function POST(req: NextRequest) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    const savedPath = await saveRawUpload(file.name, buffer);
+    if (buffer.length === 0 || buffer.length > MAX_FILE_BYTES) {
+      return NextResponse.json({ error: "File empty or too large (max 5 MB)" }, { status: 413 });
+    }
+    if (!hasValidContent(buffer, mediaType)) {
+      return NextResponse.json({ error: "File contents do not match file type" }, { status: 415 });
+    }
+
+    const savedPath = await saveRawUpload(file.name, mediaType, buffer);
     const fallbackName = deriveNameFromFile(file.name);
     // Save raw CV and let the embedded AI CLI parse it.
     const profileName = name || fallbackName || "Base CV";
     if (mediaType === "text/plain") {
       const rawText = buffer.toString("utf8").trim();
-      const starter = {
-        ...createStarterCv(profileName, rawText.slice(0, 4000)),
-        fullText: rawText,
-      };
+      // Keep parsedProfileJson compact; full raw text lives in originalCvText + data/uploads/.
+      const starter = createStarterCv(profileName, rawText.slice(0, 4000));
       const created = await createProfile({
         name: profileName,
         description: description || `Uploaded text CV saved at ${savedPath}`,

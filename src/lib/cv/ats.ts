@@ -1,5 +1,7 @@
 import type { CVData } from "@/lib/types";
 
+/* --------- Stopwords & Tokenization --------- */
+
 // shortcut: hand-rolled stopword list + unigram/bigram frequency; upgrade to an LLM/NLP extractor if scores feel noisy.
 const STOPWORDS = new Set(
   `a about above across after again against all also am an and any are as at be because been before being
@@ -18,33 +20,78 @@ apply applicants benefits salary location remote hybrid office time full part eq
   ),
 );
 
-const tokenize = (text: string): string[] =>
-  (text.toLowerCase().match(/[a-z0-9][a-z0-9+#./-]*[a-z0-9+#]|[a-z0-9]/g) || []).map((t) =>
-    t.replace(/[./-]+$/, ""),
-  );
+const SINGLE_CHAR_TECH = new Set(["c", "r"]);
 
-const isKeyword = (t: string) => t.length > 1 && !STOPWORDS.has(t) && !/^\d+$/.test(t);
+function tokenizeSegment(segment: string): string[] {
+  const matches =
+    segment
+      .toLowerCase()
+      .match(/(?:\.[a-z][a-z0-9+#-]*|[a-z0-9][a-z0-9+#.-]*[a-z0-9+#]|[a-z0-9])/g) || [];
+  const out: string[] = [];
+  for (let i = 0; i < matches.length; i += 1) {
+    const cleaned = matches[i].replace(/[.-]+$/, "");
+    if (cleaned) out.push(cleaned);
+  }
+  return out;
+}
+
+function tokenize(text: string): string[] {
+  return tokenizeSegment(text.replace(/\//g, " "));
+}
+
+function isKeyword(t: string): boolean {
+  if (STOPWORDS.has(t) || /^\d+$/.test(t)) return false;
+  return t.length > 1 || SINGLE_CHAR_TECH.has(t);
+}
+
+/* --------- Keyword Extraction & ATS Match --------- */
 
 /** Top keywords/phrases from a job description, most frequent first. */
 export function extractKeywords(jobDescription: string, limit = 25): string[] {
-  const tokens = tokenize(jobDescription);
-  const counts = new Map<string, number>();
-  const bump = (k: string, n = 1) => counts.set(k, (counts.get(k) || 0) + n);
-  tokens.forEach((t, i) => {
-    if (!isKeyword(t)) return;
-    bump(t);
-    const next = tokens[i + 1];
-    // Repeated two-word phrases ("machine learning") are stronger signals than either word.
-    if (next && isKeyword(next)) bump(`${t} ${next}`, 0.5);
-  });
-  const ranked = [...counts.entries()]
-    .filter(([k, c]) => !k.includes(" ") || c >= 1) // phrases must repeat
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const segments = jobDescription.split(/(?:[\n\r!?;:|()[\]{}]+|\.(?=\s|$))/);
+  const unigrams = new Map<string, number>();
+  const bigrams = new Map<string, number>();
+
+  for (let s = 0; s < segments.length; s += 1) {
+    const tokens = tokenize(segments[s]);
+    for (let i = 0; i < tokens.length; i += 1) {
+      const t = tokens[i];
+      if (!isKeyword(t)) continue;
+      unigrams.set(t, (unigrams.get(t) ?? 0) + 1);
+      const next = tokens[i + 1];
+      if (next && isKeyword(next)) {
+        const phrase = `${t} ${next}`;
+        bigrams.set(phrase, (bigrams.get(phrase) ?? 0) + 1);
+      }
+    }
+  }
+
+  // Repeated two-word phrases ("machine learning") outrank their constituent single words.
+  const scored: Array<[string, number]> = [];
+  for (const [phrase, count] of bigrams.entries()) {
+    if (count >= 2) {
+      scored.push([phrase, count * 1.5]);
+    }
+  }
+  for (const [word, count] of unigrams.entries()) {
+    scored.push([word, count]);
+  }
+  scored.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
   const result: string[] = [];
-  for (const [k] of ranked) {
-    // Skip single words already covered by a chosen phrase.
-    if (result.some((r) => r.includes(" ") && r.split(" ").includes(k))) continue;
-    result.push(k);
+  const coveredWords = new Set<string>();
+  for (let i = 0; i < scored.length; i += 1) {
+    const k = scored[i][0];
+    if (k.includes(" ")) {
+      const parts = k.split(" ");
+      result.push(k);
+      for (let p = 0; p < parts.length; p += 1) {
+        coveredWords.add(parts[p]);
+      }
+    } else {
+      if (coveredWords.has(k)) continue;
+      result.push(k);
+    }
     if (result.length >= limit) break;
   }
   return result;
@@ -55,7 +102,12 @@ export function cvToPlainText(cv: CVData): string {
     cv.title,
     cv.summary,
     ...(cv.skills || []).flatMap((s) => [s.name, s.items]),
-    ...(cv.experience || []).flatMap((e) => [e.role, e.company, ...(e.bulletPoints || [])]),
+    ...(cv.experience || []).flatMap((e) => [
+      e.role,
+      e.company,
+      e.client,
+      ...(e.bulletPoints || []),
+    ]),
     ...(cv.education || []).flatMap((e) => [e.degree, e.institution, e.details]),
     ...(cv.certifications || []).map((c) => c.name),
     ...(cv.customSections || []).flatMap((s) => [s.title, s.content, ...(s.bulletPoints || [])]),
@@ -71,22 +123,30 @@ export interface AtsResult {
   missing: string[];
 }
 
-// The editor rescores on every CV edit while the job description stays the same.
-let cachedJd: string | null = null;
-let cachedKeywords: string[] = [];
+const MAX_JD_CACHE = 16;
+const jdKeywordCache = new Map<string, string[]>();
+
+function getCachedKeywords(jobDescription: string): string[] {
+  const existing = jdKeywordCache.get(jobDescription);
+  if (existing) return existing;
+  const keywords = extractKeywords(jobDescription);
+  if (jdKeywordCache.size >= MAX_JD_CACHE) {
+    const oldest = jdKeywordCache.keys().next().value;
+    if (oldest !== undefined) jdKeywordCache.delete(oldest);
+  }
+  jdKeywordCache.set(jobDescription, keywords);
+  return keywords;
+}
 
 export function computeAtsMatch(cv: CVData, jobDescription: string): AtsResult {
-  if (jobDescription !== cachedJd) {
-    cachedKeywords = extractKeywords(jobDescription);
-    cachedJd = jobDescription;
-  }
-  const keywords = cachedKeywords;
+  const keywords = getCachedKeywords(jobDescription);
   const cvTokens = tokenize(cvToPlainText(cv));
   const cvSet = new Set(cvTokens);
   const cvJoined = ` ${cvTokens.join(" ")} `;
   const matched: string[] = [];
   const missing: string[] = [];
-  for (const k of keywords) {
+  for (let i = 0; i < keywords.length; i += 1) {
+    const k = keywords[i];
     const hit = k.includes(" ") ? cvJoined.includes(` ${k} `) : cvSet.has(k);
     (hit ? matched : missing).push(k);
   }

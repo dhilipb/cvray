@@ -1,6 +1,14 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { TerminalAgentId } from "@/lib/types";
 import type {
   PageContextInput,
@@ -11,30 +19,66 @@ import { useLiveEvents } from "./useLiveEvents";
 
 export type { PageContextInput, SendCommandOptions, TerminalContextValue };
 
-/* --------- Constants --------- */
+/* --------- Constants & Helpers --------- */
 
 const DEFAULT_WIDTH = 420;
 const MIN_WIDTH = 300;
 const MAX_WIDTH = 760;
+const STORAGE_OPEN_KEY = "cvray.dock.open";
+const STORAGE_WIDTH_KEY = "cvray.dock.width";
+
+interface LiveSyncValue {
+  dataVersion: number;
+  liveConnected: boolean;
+}
 
 const TerminalContext = createContext<TerminalContextValue | null>(null);
+const LiveSyncContext = createContext<LiveSyncValue>({ dataVersion: 0, liveConnected: false });
+
+function clampDockWidth(next: number): number {
+  const viewportCap =
+    typeof window !== "undefined" ? Math.max(MIN_WIDTH, window.innerWidth - 320) : MAX_WIDTH;
+  const maxAllowed = Math.min(MAX_WIDTH, viewportCap);
+  return Math.max(MIN_WIDTH, Math.min(maxAllowed, Math.round(next)));
+}
+
+function sanitizeTerminalCommand(raw: string): string {
+  // Strip control characters and CR/LF to prevent injected extra commands into the PTY.
+  return raw.replace(/[\r\n\x00-\x1f\x7f]+/g, " ").trim();
+}
 
 /* --------- Provider Component --------- */
 
 export function TerminalProvider({ children }: { children: React.ReactNode }) {
   const [activeAgent, setActiveAgentState] = useState<TerminalAgentId>("claude");
-  const [open, setOpen] = useState(true);
+  const [open, setOpenState] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [width, setWidthState] = useState(DEFAULT_WIDTH);
   const [pageContext, setPageContext] = useState<PageContextInput | null>(null);
   const { dataVersion, liveConnected } = useLiveEvents();
 
+  const activeAgentRef = useRef<TerminalAgentId>(activeAgent);
+  activeAgentRef.current = activeAgent;
+
   const sendersRef = useRef<Map<TerminalAgentId, (data: string) => void>>(new Map());
   const pendingRef = useRef<Map<TerminalAgentId, string[]>>(new Map());
   const lastCtxKeyRef = useRef<string>("");
+  const ctxAbortRef = useRef<AbortController | null>(null);
 
-  /* --------- Hydrate Global AI Setting --------- */
+  /* --------- Hydrate Dock Preferences & Global AI Setting --------- */
   useEffect(() => {
+    try {
+      const savedOpen = window.localStorage.getItem(STORAGE_OPEN_KEY);
+      if (savedOpen === "0") setOpenState(false);
+      else if (savedOpen === "1") setOpenState(true);
+      const savedWidth = Number(window.localStorage.getItem(STORAGE_WIDTH_KEY));
+      if (Number.isFinite(savedWidth) && savedWidth >= MIN_WIDTH) {
+        setWidthState(clampDockWidth(savedWidth));
+      }
+    } catch {
+      // Ignore storage access failures in private browsing
+    }
+
     let active = true;
     void fetch("/api/settings")
       .then((res) => (res.ok ? res.json() : null))
@@ -51,6 +95,15 @@ export function TerminalProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  const setOpen = useCallback((next: boolean) => {
+    setOpenState(next);
+    try {
+      window.localStorage.setItem(STORAGE_OPEN_KEY, next ? "1" : "0");
+    } catch {
+      // Best-effort persistence
+    }
+  }, []);
+
   const setActiveAgent = useCallback((agent: TerminalAgentId) => {
     setActiveAgentState(agent);
     void fetch("/api/settings", {
@@ -63,25 +116,42 @@ export function TerminalProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setWidth = useCallback((next: number) => {
-    const clamped = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, Math.round(next)));
+    const clamped = clampDockWidth(next);
     setWidthState(clamped);
+    try {
+      window.localStorage.setItem(STORAGE_WIDTH_KEY, String(clamped));
+    } catch {
+      // Best-effort persistence
+    }
   }, []);
 
   const toggleOpen = useCallback(() => {
-    setOpen((prev) => !prev);
+    setOpenState((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(STORAGE_OPEN_KEY, next ? "1" : "0");
+      } catch {
+        // Best-effort persistence
+      }
+      return next;
+    });
   }, []);
 
   /* --------- Keyboard Shortcut (Cmd/Ctrl + J) --------- */
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
+      if (e.key.toLowerCase() !== "j") return;
+      // Preserve Ctrl+J (Unix LF) when typing inside xterm; Cmd+J still toggles on macOS.
+      const inTerminal = Boolean(document.activeElement?.closest(".xterm"));
+      if (inTerminal && e.ctrlKey && !e.metaKey) return;
+      if (e.metaKey || e.ctrlKey) {
         e.preventDefault();
-        setOpen((prev) => !prev);
+        toggleOpen();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [toggleOpen]);
 
   /* --------- Sender Registration & Command Dispatch --------- */
   const registerSender = useCallback((agent: TerminalAgentId, sender: (data: string) => void) => {
@@ -102,9 +172,16 @@ export function TerminalProvider({ children }: { children: React.ReactNode }) {
 
   const sendCommand = useCallback(
     (text: string, options?: SendCommandOptions) => {
-      const target = options?.agent ?? activeAgent;
-      const submit = options?.submit ?? true;
-      const payload = submit ? `${text}\r` : text;
+      const cleaned = sanitizeTerminalCommand(text);
+      if (!cleaned) return;
+      const target = options?.agent ?? activeAgentRef.current;
+      // Never auto-submit natural-language prompts containing shell metacharacters into raw shell.
+      const isRiskyShellPrompt =
+        target === "shell" &&
+        options?.agent !== "shell" &&
+        (/[`$();|&<>]/.test(cleaned) || !cleaned.startsWith("cvray "));
+      const submit = isRiskyShellPrompt ? false : (options?.submit ?? true);
+      const payload = submit ? `${cleaned}\r` : cleaned;
       setOpen(true);
       if (options?.agent) {
         setActiveAgent(options.agent);
@@ -118,7 +195,7 @@ export function TerminalProvider({ children }: { children: React.ReactNode }) {
         pendingRef.current.set(target, list);
       }
     },
-    [activeAgent, setActiveAgent],
+    [setActiveAgent, setOpen],
   );
 
   /* --------- Page Context Sync --------- */
@@ -127,41 +204,76 @@ export function TerminalProvider({ children }: { children: React.ReactNode }) {
     if (key === lastCtxKeyRef.current) return;
     lastCtxKeyRef.current = key;
     setPageContext(ctx);
+
+    ctxAbortRef.current?.abort();
+    const controller = new AbortController();
+    ctxAbortRef.current = controller;
+
     void fetch("/api/context", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: key,
+      signal: controller.signal,
     }).catch(() => {
-      // Context sync is best-effort
+      if (!controller.signal.aborted && lastCtxKeyRef.current === key) {
+        lastCtxKeyRef.current = "";
+      }
     });
   }, []);
 
+  const liveSyncValue = useMemo(
+    () => ({ dataVersion, liveConnected }),
+    [dataVersion, liveConnected],
+  );
+
+  const contextValue = useMemo<TerminalContextValue>(
+    () => ({
+      activeAgent,
+      setActiveAgent,
+      open,
+      setOpen,
+      toggleOpen,
+      settingsOpen,
+      setSettingsOpen,
+      width,
+      setWidth,
+      sendCommand,
+      registerSender,
+      pageContext,
+      updatePageContext,
+      dataVersion,
+      liveConnected,
+    }),
+    [
+      activeAgent,
+      setActiveAgent,
+      open,
+      setOpen,
+      toggleOpen,
+      settingsOpen,
+      width,
+      setWidth,
+      sendCommand,
+      registerSender,
+      pageContext,
+      updatePageContext,
+      dataVersion,
+      liveConnected,
+    ],
+  );
+
   return (
-    <TerminalContext.Provider
-      value={{
-        activeAgent,
-        setActiveAgent,
-        open,
-        setOpen,
-        toggleOpen,
-        settingsOpen,
-        setSettingsOpen,
-        width,
-        setWidth,
-        sendCommand,
-        registerSender,
-        pageContext,
-        updatePageContext,
-        dataVersion,
-        liveConnected,
-      }}
-    >
-      {children}
-    </TerminalContext.Provider>
+    <LiveSyncContext.Provider value={liveSyncValue}>
+      <TerminalContext.Provider value={contextValue}>{children}</TerminalContext.Provider>
+    </LiveSyncContext.Provider>
   );
 }
 
-/* --------- Hook --------- */
+/* --------- Hooks --------- */
+
+export function useLiveSync(): LiveSyncValue {
+  return useContext(LiveSyncContext);
+}
 
 export function useTerminal(): TerminalContextValue {
   const ctx = useContext(TerminalContext);

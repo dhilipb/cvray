@@ -1,16 +1,11 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { Card, CardActionArea, Box, Typography, Chip, Divider, Tooltip } from "@mui/material";
+import { Card, CardActionArea, Box, Typography, Divider, Tooltip } from "@mui/material";
 import { TOKENS } from "@/theme";
 import { relativeTime } from "./jobUtils";
 import { ProfileCardActions } from "./ProfileCardActions";
-import {
-  extractTopSkills,
-  getProfileInitials,
-  parseProfileCv,
-  type ProfileWithCount,
-} from "./profileCardUtils";
+import { getProfileInitials, parseProfileCv, type ProfileWithCount } from "./profileCardUtils";
 
 export type { ProfileWithCount };
 
@@ -32,7 +27,6 @@ export function ProfileCard({ profile, onClick, onEdit, onDelete, onNewJob }: Pr
     () => parseProfileCv(profile.parsedProfileJson),
     [profile.parsedProfileJson],
   );
-  const topSkills = useMemo(() => extractTopSkills(cvData), [cvData]);
   const role = cvData.title || "Base CV";
   const initials = getProfileInitials(profile.name);
 
@@ -113,24 +107,6 @@ export function ProfileCard({ profile, onClick, onEdit, onDelete, onNewJob }: Pr
           >
             {profile.description}
           </Typography>
-        )}
-
-        {topSkills.length > 0 && (
-          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, mt: "auto", width: "100%" }}>
-            {topSkills.map((skill, idx) => (
-              <Chip
-                key={`${skill}-${idx}`}
-                label={skill}
-                size="small"
-                sx={{
-                  bgcolor: TOKENS.surface2,
-                  color: TOKENS.inkSecondary,
-                  fontSize: "0.66rem",
-                  height: 18,
-                }}
-              />
-            ))}
-          </Box>
         )}
       </CardActionArea>
 

@@ -46,7 +46,13 @@ def write_all(fd: int, data: bytes) -> None:
                 break
             written += n
         except OSError as exc:
-            if exc.errno in (errno.EAGAIN, errno.EINTR):
+            if exc.errno == errno.EINTR:
+                continue
+            if exc.errno == errno.EAGAIN:
+                try:
+                    select.select([], [fd], [], 0.1)
+                except (InterruptedError, OSError, ValueError):
+                    break
                 continue
             break
 
@@ -101,26 +107,37 @@ def main() -> int:
     cols = parse_dim("COLUMNS", 100, 2, 500)
     rows = parse_dim("LINES", 30, 1, 200)
     master_fd, slave_fd = pty.openpty()
-    set_winsize(master_fd, rows, cols)
-    set_winsize(slave_fd, rows, cols)
+    try:
+        set_winsize(master_fd, rows, cols)
+        set_winsize(slave_fd, rows, cols)
 
-    def setup_ctty() -> None:
+        def setup_ctty() -> None:
+            try:
+                fcntl.ioctl(0, termios.TIOCSCTTY, 0)
+            except OSError:
+                pass
+
+        proc = subprocess.Popen(
+            sys.argv[1:],
+            cwd=os.getcwd(),
+            env=os.environ.copy(),
+            stdin=slave_fd,
+            stdout=slave_fd,
+            stderr=slave_fd,
+            start_new_session=True,
+            preexec_fn=setup_ctty,
+            close_fds=True,
+        )
+    except Exception:
         try:
-            fcntl.ioctl(0, termios.TIOCSCTTY, 0)
+            os.close(master_fd)
         except OSError:
             pass
-
-    proc = subprocess.Popen(
-        sys.argv[1:],
-        cwd=os.getcwd(),
-        env=os.environ.copy(),
-        stdin=slave_fd,
-        stdout=slave_fd,
-        stderr=slave_fd,
-        start_new_session=True,
-        preexec_fn=setup_ctty,
-        close_fds=True,
-    )
+        try:
+            os.close(slave_fd)
+        except OSError:
+            pass
+        raise
     os.close(slave_fd)
     pgid = proc.pid
     stop_requested = False
@@ -158,11 +175,15 @@ def main() -> int:
                     stop_requested = True
                     break
                 stdin_buf += raw
-                while b"\n" in stdin_buf:
-                    line_bytes, stdin_buf = stdin_buf.split(b"\n", 1)
-                    line = line_bytes.decode("utf-8", errors="replace").strip()
-                    if line:
-                        handle_stdin_message(line, master_fd, pgid)
+                if len(stdin_buf) > 1024 * 1024:
+                    stdin_buf = stdin_buf[-1024 * 1024 :]
+                if b"\n" in stdin_buf:
+                    parts = stdin_buf.split(b"\n")
+                    stdin_buf = parts.pop()
+                    for line_bytes in parts:
+                        line = line_bytes.decode("utf-8", errors="replace").strip()
+                        if line:
+                            handle_stdin_message(line, master_fd, pgid)
 
             if master_fd in readable:
                 try:

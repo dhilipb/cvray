@@ -44,14 +44,13 @@ cvray job update <jobId> [--company <c>] [--role <r>] [--status <s>] [--url <u>]
 cvray job duplicate <jobId> [--json]
 cvray job delete <jobId> [--json]
 
-# CV, Cover Letter, Template & ATS (omit --job/--profile to target active UI context)
+# CV, Cover Letter & ATS (omit --job/--profile to target active UI context)
 cvray cv get [--profile <id> | --job <id>] [--json]
 cvray cv set [--profile <id> | --job <id>] (--file <path.json> | --stdin) [--json]
 cvray cv mutate [--profile <id> | --job <id>] --tool <toolName> --args '<json>' [--json]
 cvray cv tools [--json]
 cvray cv ats [--job <jobId>] [--json]
 cvray cv cover-letter [--profile <id> | --job <id>] [--set <text> | --file <path> | --stdin] [--json]
-cvray cv template [--profile <id> | --job <id>] [--template <modern|minimalist|professional|creative>] [--theme <emerald|blue|violet|amber|rose|slate>] [--json]
 cvray cv reset [--job <jobId>] [--json]
 ```
 

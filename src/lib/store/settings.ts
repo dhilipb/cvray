@@ -1,6 +1,6 @@
 import path from "path";
 import type { AppSettings, TerminalAgentId } from "@/lib/types";
-import { atomicWriteJson, ensureDataDirs, getDataDir, readJsonSafe } from "./fsUtils";
+import { atomicWriteJson, ensureDataDirs, getDataDir, readJsonSafe, withFileLock } from "./fsUtils";
 
 /* --------- Settings File Path --------- */
 
@@ -29,11 +29,13 @@ export async function getAppSettings(): Promise<AppSettings> {
 export async function updateAppSettings(patch: {
   aiAgent?: TerminalAgentId;
 }): Promise<AppSettings> {
-  const current = await getAppSettings();
-  const next: AppSettings = {
-    aiAgent: patch.aiAgent && isTerminalAgentId(patch.aiAgent) ? patch.aiAgent : current.aiAgent,
-    updatedAt: new Date().toISOString(),
-  };
-  await atomicWriteJson(getSettingsFilePath(), next);
-  return next;
+  return withFileLock("settings", async () => {
+    const current = await getAppSettings();
+    const next: AppSettings = {
+      aiAgent: patch.aiAgent && isTerminalAgentId(patch.aiAgent) ? patch.aiAgent : current.aiAgent,
+      updatedAt: new Date().toISOString(),
+    };
+    await atomicWriteJson(getSettingsFilePath(), next);
+    return next;
+  });
 }

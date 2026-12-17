@@ -115,17 +115,5 @@ export const updateCoverLetterSchema = z.object({
   content: z.string().describe("The updated cover letter text"),
 });
 
-/* --------- Layout & Color Theme --------- */
-export const updateTemplateOrThemeSchema = z.object({
-  templateId: z
-    .enum(["modern", "minimalist", "professional", "creative"])
-    .optional()
-    .describe("The PDF template design layout to switch to"),
-  themeId: z
-    .enum(["emerald", "blue", "violet", "amber", "rose", "slate"])
-    .optional()
-    .describe("The color palette theme to switch to"),
-});
-
 /* --------- Full Update Fallback --------- */
 export const updateCVSchema = cvSchema;

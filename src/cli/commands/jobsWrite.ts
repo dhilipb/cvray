@@ -15,6 +15,21 @@ import {
 
 const VALID_STATUSES = ["Saved", "Applied", "Interviewing", "Offer", "Rejected"] as const;
 
+function sanitizeJobUrl(raw: string | undefined): string | null | undefined {
+  if (raw === undefined) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      die(`Invalid URL "${trimmed}". Only http:// and https:// URLs are allowed.`);
+    }
+    return trimmed.slice(0, 2000);
+  } catch {
+    die(`Invalid URL "${trimmed}". Provide a full http:// or https:// URL.`);
+  }
+}
+
 export function normalizeStatus(input: string): string {
   const lower = input.trim().toLowerCase();
   for (let i = 0; i < VALID_STATUSES.length; i += 1) {
@@ -50,7 +65,7 @@ export async function createJobCommand(args: ParsedArgs): Promise<void> {
   const role = requireStringFlag(args, "role", "Missing required --role <title>");
   const statusRaw = getStringFlag(args, "status");
   const status = statusRaw ? normalizeStatus(statusRaw) : "Saved";
-  const url = getStringFlag(args, "url");
+  const url = sanitizeJobUrl(getStringFlag(args, "url"));
   const notes = getStringFlag(args, "notes");
   const jobDescription = await resolveJobDescription(args);
 
@@ -90,8 +105,9 @@ export async function updateJobCommand(args: ParsedArgs): Promise<void> {
   const role = getStringFlag(args, "role");
   const statusRaw = getStringFlag(args, "status");
   const status = statusRaw !== undefined ? normalizeStatus(statusRaw) : undefined;
-  const url = getStringFlag(args, "url");
-  const notes = getStringFlag(args, "notes");
+  const url = sanitizeJobUrl(getStringFlag(args, "url"));
+  const notesRaw = getStringFlag(args, "notes");
+  const notes = notesRaw === undefined ? undefined : notesRaw.trim() || null;
   const jobDescription = await resolveJobDescription(args);
 
   if (

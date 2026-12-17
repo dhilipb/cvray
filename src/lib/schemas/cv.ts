@@ -89,18 +89,6 @@ export const cvSchema = z.object({
   sectionLabels: sectionLabelsSchema.describe(
     "Customize the headings/labels of existing default sections",
   ),
-  templateId: z
-    .string()
-    .optional()
-    .describe(
-      "The active PDF template layout. Options: 'modern', 'minimalist', 'professional', 'creative'",
-    ),
-  themeId: z
-    .string()
-    .optional()
-    .describe(
-      "The active color theme. Options: 'emerald', 'blue', 'violet', 'amber', 'rose', 'slate'",
-    ),
 });
 
 export type CVDataSchema = z.infer<typeof cvSchema>;

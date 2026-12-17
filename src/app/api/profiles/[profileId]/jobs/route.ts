@@ -3,7 +3,9 @@ import { createJob, listJobs } from "@/lib/store";
 import type { StoredJob } from "@/lib/types";
 import { findProfile, jobCreateSchema, jsonError, parseBody, serverError } from "../../_lib";
 
-/* --------- Helpers --------- */
+/* --------- Route Config & Helpers --------- */
+
+export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ profileId: string }> };
 

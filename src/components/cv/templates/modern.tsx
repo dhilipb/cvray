@@ -2,13 +2,20 @@ import React from "react";
 import { Document, Link, Page, Text, View } from "@react-pdf/renderer";
 import { CVData, WorkExperience } from "@/lib/types";
 import { COLORS, styles } from "@/app/cv/sakthi/_styles";
-import { renderBulletHtml, DEFAULT_COVER_LETTER, getOrderedSectionIds } from "./constants";
-import { ColorPalette } from "./themes";
+import {
+  DEFAULT_COVER_LETTER,
+  formatDisplayUrl,
+  formatLinkUrl,
+  formatMailtoUrl,
+  formatTelUrl,
+  getOrderedSectionIds,
+  renderBulletHtml,
+} from "./constants";
 
-/* --------- Inline text (**bold** / <strong>) --------- */
+/* --------- Inline Text & Page Style --------- */
 
-const rich = (text: string) =>
-  renderBulletHtml((text || "").replace(/<\/?strong>/gi, "**"), styles.bold);
+const rich = (text: string) => renderBulletHtml(text, styles.bold);
+const pageWithFooterPadding = [styles.page, { paddingBottom: 28 }];
 
 /* --------- Header --------- */
 
@@ -16,34 +23,57 @@ const Sep = () => <Text style={styles.contactSep}>|</Text>;
 
 const DocumentHeader = ({ data }: { data: CVData }) => {
   const items: React.ReactNode[] = [];
-  if (data.email)
+  if (data.email?.trim()) {
+    const mailto = formatMailtoUrl(data.email);
     items.push(
-      <Link key="e" src={`mailto:${data.email}`} style={styles.contactText}>
-        {data.email}
-      </Link>,
+      mailto ? (
+        <Link key="e" src={mailto} style={styles.contactText}>
+          {data.email.trim()}
+        </Link>
+      ) : (
+        <Text key="e" style={styles.contactText}>
+          {data.email.trim()}
+        </Text>
+      ),
     );
-  if (data.phone)
+  }
+  if (data.phone?.trim()) {
+    const tel = formatTelUrl(data.phone);
     items.push(
-      <Link key="p" src={`tel:${data.phone}`} style={styles.contactText}>
-        {data.phone}
-      </Link>,
+      tel ? (
+        <Link key="p" src={tel} style={styles.contactText}>
+          {data.phone.trim()}
+        </Link>
+      ) : (
+        <Text key="p" style={styles.contactText}>
+          {data.phone.trim()}
+        </Text>
+      ),
     );
-  if (data.location)
+  }
+  if (data.location?.trim()) {
     items.push(
       <Text key="l" style={styles.contactText}>
-        {data.location}
+        {data.location.trim()}
       </Text>,
     );
-  if (data.linkedin)
+  }
+  if (data.linkedin?.trim()) {
+    const href = formatLinkUrl(data.linkedin);
+    const label = formatDisplayUrl(data.linkedin);
     items.push(
-      <Link
-        key="i"
-        src={`https://${data.linkedin.replace(/^https?:\/\//, "")}`}
-        style={styles.contactText}
-      >
-        {data.linkedin}
-      </Link>,
+      href ? (
+        <Link key="i" src={href} style={styles.contactText}>
+          {label}
+        </Link>
+      ) : (
+        <Text key="i" style={styles.contactText}>
+          {label}
+        </Text>
+      ),
     );
+  }
+
   return (
     <View style={styles.header}>
       <View>
@@ -76,10 +106,20 @@ const CompanyClient = ({ exp }: { exp: WorkExperience }) => (
   </View>
 );
 
-const Experience = ({ exp, prev }: { exp: WorkExperience; prev?: WorkExperience }) => {
-  const grouped = !!prev && (!exp.role || prev.role === exp.role);
+const Experience = ({
+  exp,
+  prev,
+  isFirst,
+}: {
+  exp: WorkExperience;
+  prev?: WorkExperience;
+  isFirst: boolean;
+}) => {
+  const grouped = !!prev && prev.company === exp.company && (!exp.role || prev.role === exp.role);
+  const bullets = (exp.bulletPoints || []).filter((bp) => bp && bp.trim().length > 0);
   return (
-    <View style={styles.experienceItem} wrap={true} break={exp.break}>
+    <View style={styles.experienceItem} wrap={true} break={isFirst ? false : exp.break}>
+      {exp.sectionHeader ? <Text style={styles.sectionHeader}>{exp.sectionHeader}</Text> : null}
       {grouped ? (
         <View style={styles.roleRow}>
           <CompanyClient exp={exp} />
@@ -94,28 +134,61 @@ const Experience = ({ exp, prev }: { exp: WorkExperience; prev?: WorkExperience 
           <CompanyClient exp={exp} />
         </>
       )}
-      <View style={{ marginTop: 2 }}>
-        {exp.bulletPoints.map((bp, i) => (
-          <View key={i} style={styles.bulletPoint}>
-            <Text style={styles.bullet}>›</Text>
-            <Text style={styles.bulletContent}>{rich(bp)}</Text>
-          </View>
-        ))}
-      </View>
+      {bullets.length > 0 ? (
+        <View style={{ marginTop: 2 }}>
+          {bullets.map((bp, i) => (
+            <View key={i} style={styles.bulletPoint}>
+              <Text style={styles.bullet}>›</Text>
+              <Text style={styles.bulletContent}>{rich(bp)}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 };
 
+/* --------- Education & Certifications Blocks --------- */
+
+const CertificationsBlock = ({
+  certifications,
+  label,
+}: {
+  certifications: CVData["certifications"];
+  label: string;
+}) => (
+  <View style={{ flex: 1 }}>
+    <Text style={styles.sectionHeader}>{label}</Text>
+    {certifications.map((c, i) => (
+      <View key={i} style={styles.certificationItem} wrap={false}>
+        <Text style={styles.bullet}>›</Text>
+        <Text style={styles.bulletContent}>
+          <Text style={styles.bold}>{c.name}</Text>
+          {c.date?.trim() ? (
+            <Text style={[styles.italic, { color: COLORS.muted }]}> · {c.date.trim()}</Text>
+          ) : null}
+        </Text>
+      </View>
+    ))}
+  </View>
+);
+
 /* --------- Modern CV --------- */
 
-export const ModernCV = ({ data }: { data: CVData; colors?: ColorPalette }) => {
+export const ModernCV = ({ data }: { data: CVData }) => {
   const labels = data.sectionLabels || {};
+  const orderedIds = getOrderedSectionIds(data);
+  const showCertsBesideEdu =
+    orderedIds.includes("education") &&
+    Boolean(data.education?.length) &&
+    orderedIds.includes("certifications") &&
+    Boolean(data.certifications?.length);
   const head = (text: string) => <Text style={styles.sectionHeader}>{text}</Text>;
 
   const renderSection = (id: string) => {
     switch (id) {
       case "summary":
-        if (!data.summary) return null;
+        if (!data.summary?.trim()) return null;
         return (
           <View key={id} style={styles.summary}>
             <Text style={styles.summaryText}>{rich(data.summary)}</Text>
@@ -135,6 +208,7 @@ export const ModernCV = ({ data }: { data: CVData; colors?: ColorPalette }) => {
                     i % 2 === 0 ? styles.skillsRowEven : {},
                     i === data.skills.length - 1 ? { borderBottomWidth: 0 } : {},
                   ]}
+                  wrap={false}
                 >
                   <Text style={styles.skillsLabel}>{s.name}</Text>
                   <Text style={styles.skillsContent}>{rich(s.items)}</Text>
@@ -149,7 +223,7 @@ export const ModernCV = ({ data }: { data: CVData; colors?: ColorPalette }) => {
           <View key={id}>
             {head(labels.experience || "Professional Experience")}
             {data.experience.map((e, i) => (
-              <Experience key={i} exp={e} prev={data.experience[i - 1]} />
+              <Experience key={i} exp={e} prev={data.experience[i - 1]} isFirst={i === 0} />
             ))}
           </View>
         );
@@ -157,54 +231,69 @@ export const ModernCV = ({ data }: { data: CVData; colors?: ColorPalette }) => {
         if (!data.education?.length) return null;
         return (
           <View key={id} style={{ flexDirection: "row", gap: 24, marginTop: 6 }}>
-            <View style={{ flex: 1 }} wrap={false}>
+            <View style={{ flex: 1 }}>
               {head(labels.education || "Education")}
-              {data.education.map((edu, i) => (
-                <View key={i} style={styles.educationItem}>
-                  <Text style={styles.bold}>{edu.degree}</Text>
-                  <Text style={{ fontSize: 9, color: COLORS.body, lineHeight: 1.4 }}>
-                    {edu.institution}, {edu.location}
-                  </Text>
-                  {edu.details && <Text style={[styles.italic, styles.small]}>{edu.details}</Text>}
-                </View>
-              ))}
-            </View>
-            {data.certifications?.length ? (
-              <View style={{ flex: 1 }} wrap={false}>
-                {head(labels.certifications || "Certifications")}
-                {data.certifications.map((c, i) => (
-                  <View key={i} style={styles.certificationItem}>
-                    <Text style={styles.bullet}>›</Text>
-                    <Text style={styles.bulletContent}>
-                      <Text style={styles.bold}>{c.name}</Text>
-                      <Text style={[styles.italic, { color: COLORS.muted }]}> · {c.date}</Text>
-                    </Text>
+              {data.education.map((edu, i) => {
+                const subline = [edu.institution, edu.location]
+                  .map((v) => (v || "").trim())
+                  .filter(Boolean)
+                  .join(", ");
+                return (
+                  <View key={i} style={styles.educationItem} wrap={false}>
+                    <Text style={styles.bold}>{edu.degree}</Text>
+                    {subline ? (
+                      <Text style={{ fontSize: 9, color: COLORS.body, lineHeight: 1.4 }}>
+                        {subline}
+                      </Text>
+                    ) : null}
+                    {edu.details ? (
+                      <Text style={[styles.italic, styles.small]}>{edu.details}</Text>
+                    ) : null}
                   </View>
-                ))}
-              </View>
+                );
+              })}
+            </View>
+            {showCertsBesideEdu ? (
+              <CertificationsBlock
+                certifications={data.certifications}
+                label={labels.certifications || "Certifications"}
+              />
             ) : null}
           </View>
         );
       case "certifications":
-        return null; // rendered beside education
-      case "other":
-        if (!data.other) return null;
+        if (showCertsBesideEdu || !data.certifications?.length) return null;
+        return (
+          <View key={id} style={{ marginTop: 6 }}>
+            <CertificationsBlock
+              certifications={data.certifications}
+              label={labels.certifications || "Certifications"}
+            />
+          </View>
+        );
+      case "other": {
+        const otherLabel = (labels.other || data.other?.label || "").trim();
+        const otherValue = (data.other?.value || "").trim();
+        if (!otherLabel && !otherValue) return null;
         return (
           <View key={id} style={{ marginTop: 8 }}>
             <Text style={{ fontSize: 9, fontFamily: "Inter" }}>
-              <Text style={styles.bold}>{labels.other || data.other.label}</Text>:{" "}
-              {rich(data.other.value)}
+              {otherLabel ? <Text style={styles.bold}>{otherLabel}</Text> : null}
+              {otherLabel && otherValue ? ": " : ""}
+              {otherValue ? rich(otherValue) : null}
             </Text>
           </View>
         );
+      }
       default: {
         const sec = data.customSections?.find((s) => s.id === id);
         if (!sec) return null;
+        const secBullets = (sec.bulletPoints || []).filter((bp) => bp && bp.trim().length > 0);
         return (
           <View key={id}>
             {head(sec.title)}
             {sec.content ? <Text style={styles.summaryText}>{rich(sec.content)}</Text> : null}
-            {sec.bulletPoints?.map((bp, i) => (
+            {secBullets.map((bp, i) => (
               <View key={i} style={styles.bulletPoint}>
                 <Text style={styles.bullet}>›</Text>
                 <Text style={styles.bulletContent}>{rich(bp)}</Text>
@@ -218,9 +307,9 @@ export const ModernCV = ({ data }: { data: CVData; colors?: ColorPalette }) => {
 
   return (
     <Document title={`${data.name || "CV"} - CV`} author={data.name}>
-      <Page size="A4" style={styles.page}>
+      <Page size="A4" style={pageWithFooterPadding}>
         <DocumentHeader data={data} />
-        {getOrderedSectionIds(data).map(renderSection)}
+        {orderedIds.map(renderSection)}
         <Text
           style={{
             position: "absolute",
@@ -241,20 +330,13 @@ export const ModernCV = ({ data }: { data: CVData; colors?: ColorPalette }) => {
 
 /* --------- Modern Cover Letter --------- */
 
-export const ModernCoverLetter = ({
-  content,
-  data,
-}: {
-  content?: string;
-  data: CVData;
-  colors?: ColorPalette;
-}) => (
+export const ModernCoverLetter = ({ content, data }: { content?: string; data: CVData }) => (
   <Document title={`${data.name || "Cover"} - Cover Letter`} author={data.name}>
-    <Page size="A4" style={styles.page}>
+    <Page size="A4" style={pageWithFooterPadding}>
       <DocumentHeader data={data} />
       <View style={{ marginTop: 24 }}>
         <Text style={{ fontSize: 10, lineHeight: 1.8 }}>
-          {content || DEFAULT_COVER_LETTER(data.name)}
+          {rich(content || DEFAULT_COVER_LETTER(data.name))}
         </Text>
       </View>
     </Page>

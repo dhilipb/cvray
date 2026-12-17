@@ -9,6 +9,10 @@ import {
   toPublicProfile,
 } from "./_lib";
 
+/* --------- Route Config --------- */
+
+export const dynamic = "force-dynamic";
+
 /* --------- List Profiles --------- */
 
 export async function GET() {

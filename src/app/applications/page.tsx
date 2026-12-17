@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
@@ -49,9 +49,21 @@ export default function ApplicationsPage() {
     updatePageContext({ route: "/applications" });
   }, [updatePageContext]);
 
+  const profileOptions = useMemo(() => {
+    const opts: Array<{ id: string; name: string }> = [];
+    for (let i = 0; i < profiles.length; i += 1) {
+      opts.push({ id: profiles[i].id, name: profiles[i].name });
+    }
+    return opts;
+  }, [profiles]);
+
+  // Reset stale profile filter if the filtered profile was deleted externally via SSE.
+  const effectiveProfileFilter =
+    profileFilter === "all" || profiles.some((p) => p.id === profileFilter) ? profileFilter : "all";
+
   const counts = useMemo(
-    () => countJobStatuses(applications, profileFilter),
-    [applications, profileFilter],
+    () => countJobStatuses(applications, effectiveProfileFilter),
+    [applications, effectiveProfileFilter],
   );
   const deferredQuery = useDeferredValue(searchQuery);
   const filtered = useMemo(
@@ -60,10 +72,22 @@ export default function ApplicationsPage() {
         statusFilter,
         query: deferredQuery,
         sortBy,
-        profileFilter,
+        profileFilter: effectiveProfileFilter,
       }),
-    [applications, profileFilter, statusFilter, deferredQuery, sortBy],
+    [applications, effectiveProfileFilter, statusFilter, deferredQuery, sortBy],
   );
+
+  const handleOpenJob = useCallback(
+    (j: Job) => {
+      if (j.userProfileId) router.push(`/profiles/${j.userProfileId}/jobs/${j.id}/cv`);
+    },
+    [router],
+  );
+
+  const handleEditJob = useCallback((j: Job) => {
+    setEditingJob(j);
+    setJobDialogOpen(true);
+  }, []);
 
   return (
     <PageContainer>
@@ -71,7 +95,7 @@ export default function ApplicationsPage() {
         title="Applications"
         subtitle="Every role across your Base CVs, with its tailored CV one click away."
         actions={
-          profiles.length === 0 ? (
+          loading ? null : profiles.length === 0 ? (
             <Button
               variant="contained"
               startIcon={<CloudUploadOutlinedIcon />}
@@ -109,8 +133,8 @@ export default function ApplicationsPage() {
           onSearchQuery={setSearchQuery}
           sortBy={sortBy}
           onSortBy={setSortBy}
-          profiles={profiles.map((p) => ({ id: p.id, name: p.name }))}
-          profileFilter={profileFilter}
+          profiles={profileOptions}
+          profileFilter={effectiveProfileFilter}
           onProfileFilter={setProfileFilter}
         />
       )}
@@ -128,14 +152,9 @@ export default function ApplicationsPage() {
           setStatusFilter("All");
           setProfileFilter("all");
         }}
-        onOpenJob={(j) =>
-          j.userProfileId && router.push(`/profiles/${j.userProfileId}/jobs/${j.id}/cv`)
-        }
+        onOpenJob={handleOpenJob}
         onStatusChange={handleStatusChange}
-        onEdit={(j) => {
-          setEditingJob(j);
-          setJobDialogOpen(true);
-        }}
+        onEdit={handleEditJob}
         onDuplicate={handleDuplicate}
         onDelete={setDeletingJob}
       />
@@ -143,7 +162,7 @@ export default function ApplicationsPage() {
       <NewJobDialog
         open={jobDialogOpen}
         profileId={editingJob?.userProfileId ?? profiles[0]?.id ?? ""}
-        profiles={profiles.map((p) => ({ id: p.id, name: p.name }))}
+        profiles={profileOptions}
         job={editingJob}
         onClose={(success, created, usedProfileId) => {
           setJobDialogOpen(false);

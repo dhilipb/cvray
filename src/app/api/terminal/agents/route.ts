@@ -24,6 +24,9 @@ const CLI_AGENTS: AgentSpec[] = [
 ];
 
 const SHELL_ACCENT = "#10B981";
+const CACHE_TTL_MS = 30_000;
+
+let cachedAgents: { expiresAt: number; agents: TerminalAgentInfo[] } | null = null;
 
 /* --------- Executable Path Discovery --------- */
 
@@ -112,12 +115,21 @@ async function detectShell(): Promise<{ command: string; resolvedPath: string | 
 
 export async function GET() {
   try {
-    const searchDirs = await getSearchDirs();
-    const agents: TerminalAgentInfo[] = [];
+    const now = Date.now();
+    if (cachedAgents && now < cachedAgents.expiresAt) {
+      return NextResponse.json({ success: true, agents: cachedAgents.agents });
+    }
 
+    const searchDirs = await getSearchDirs();
+    const [resolvedPaths, shell] = await Promise.all([
+      Promise.all(CLI_AGENTS.map((spec) => findExecutable(spec.command, searchDirs))),
+      detectShell(),
+    ]);
+
+    const agents: TerminalAgentInfo[] = [];
     for (let i = 0; i < CLI_AGENTS.length; i += 1) {
       const spec = CLI_AGENTS[i];
-      const resolvedPath = await findExecutable(spec.command, searchDirs);
+      const resolvedPath = resolvedPaths[i];
       agents.push({
         id: spec.id,
         label: spec.label,
@@ -128,7 +140,6 @@ export async function GET() {
       });
     }
 
-    const shell = await detectShell();
     agents.push({
       id: "shell",
       label: "Shell",
@@ -138,6 +149,7 @@ export async function GET() {
       accent: SHELL_ACCENT,
     });
 
+    cachedAgents = { expiresAt: now + CACHE_TTL_MS, agents };
     return NextResponse.json({ success: true, agents });
   } catch (error: unknown) {
     return serverError("Detect Terminal Agents Error:", error);

@@ -40,7 +40,6 @@ CV, COVER LETTER & ATS (Defaults to active UI job/profile if --job / --profile o
   cvray cv tools [--json]                         List all mutation tool names & arg shapes
   cvray cv ats [--job <jobId>] [--json]           Compute ATS keyword match score vs JD
   cvray cv cover-letter [--profile <id> | --job <id>] [--set <text> | --file <path> | --stdin] [--json]
-  cvray cv template [--profile <id> | --job <id>] [--template <modern|minimalist|professional|creative>] [--theme <emerald|blue|violet|amber|rose|slate>] [--json]
   cvray cv reset [--job <jobId>] [--json]         Reset job's tailored CV back to its Base CV
 
 EXAMPLES
@@ -54,6 +53,11 @@ EXAMPLES
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const cmd = args.positionals[0];
+
+  if (getBoolFlag(args, "version") || getBoolFlag(args, "v")) {
+    process.stdout.write("cvray 0.1.0\n");
+    return;
+  }
 
   if (!cmd || cmd === "help" || getBoolFlag(args, "help")) {
     process.stdout.write(HELP_TEXT);

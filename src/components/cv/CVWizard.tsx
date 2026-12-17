@@ -21,6 +21,8 @@ import {
   FileDownload as FileDownloadIcon,
   FileUpload as FileUploadIcon,
 } from "@mui/icons-material";
+import { buildSafeFileName } from "@/lib/cv/filename";
+import { MAX_CV_JSON_LENGTH } from "@/lib/cv/mutations";
 import { CVData } from "@/lib/types";
 import { PersonalInfoStep } from "./wizard/PersonalInfoStep";
 import { SummaryStep } from "./wizard/SummaryStep";
@@ -30,7 +32,7 @@ import { EducationStep } from "./wizard/EducationStep";
 import { CertificationsStep } from "./wizard/CertificationsStep";
 import { CoverLetterStep } from "./wizard/CoverLetterStep";
 import { OtherInfoStep } from "./wizard/OtherInfoStep";
-import { normalizeCV, parseCV, validateStep, StepErrors } from "./wizard/utils";
+import { cleanCVForSave, normalizeCV, parseCV, validateStep, StepErrors } from "./wizard/utils";
 
 const PreviewStep = dynamic(() => import("./wizard/PreviewStep"), {
   ssr: false,
@@ -172,23 +174,32 @@ export default function CVWizard({
       setActiveStep(invalid);
       return;
     }
-    await onSave(data);
+    await onSave(cleanCVForSave(data));
   };
 
   const handleExport = () => {
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(cleanCVForSave(data), null, 2)], {
+      type: "application/json",
+    });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${(data.name || "cv").trim().replace(/\s+/g, "-").toLowerCase()}-data.json`;
+    link.download = buildSafeFileName([data.name || "cv"], "json", "data");
+    link.style.display = "none";
+    document.body.appendChild(link);
     link.click();
-    URL.revokeObjectURL(url);
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = ""; // allow re-importing the same file
     if (!file) return;
+    if (file.size > MAX_CV_JSON_LENGTH * 2) {
+      setImportError("File is too large (max ~1 MB JSON).");
+      return;
+    }
     try {
       const imported = parseCV(await file.text());
       // Keep profile metadata; replace CV content.
@@ -197,6 +208,7 @@ export default function CVWizard({
         profileName: prev.profileName,
         profileDescription: prev.profileDescription,
       }));
+      setShowErrors(false);
       setImportError(null);
     } catch (err) {
       setImportError(err instanceof Error ? err.message : "Could not read file");
@@ -299,7 +311,17 @@ export default function CVWizard({
         >
           {steps.map((label, index) => (
             <Step key={label}>
-              <StepButton color="inherit" onClick={() => setActiveStep(index)}>
+              <StepButton
+                color="inherit"
+                onClick={() => setActiveStep(index)}
+                optional={
+                  showErrors && hasErrors(label) ? (
+                    <Typography variant="caption" color="error">
+                      Required
+                    </Typography>
+                  ) : undefined
+                }
+              >
                 {label}
               </StepButton>
             </Step>

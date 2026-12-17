@@ -41,7 +41,7 @@ export function ProfileCardActions({
         onClick={() => onClick(profile.id)}
         sx={{ color: TOKENS.inkSecondary, px: 1 }}
       >
-        {jobCount} applications
+        {jobCount === 1 ? "1 application" : `${jobCount} applications`}
       </Button>
 
       <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>

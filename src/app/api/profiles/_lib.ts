@@ -5,6 +5,8 @@ import type { CVData, Profile, StoredProfile } from "@/lib/types";
 
 /* --------- Shared Helpers for /api/profiles Routes --------- */
 
+const MAX_JSON_BODY_BYTES = 2_500_000;
+
 export const jsonError = (error: string, status: number) =>
   NextResponse.json({ error }, { status });
 
@@ -14,13 +16,45 @@ export function serverError(label: string, error: unknown) {
   return jsonError("Internal server error", 500);
 }
 
+async function readBoundedText(req: NextRequest, maxBytes: number): Promise<string | "too_large"> {
+  const contentLength = Number(req.headers.get("content-length") ?? 0);
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    return "too_large";
+  }
+  if (!req.body) return "";
+
+  const reader = req.body.getReader();
+  const chunks: Buffer[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return "too_large";
+      }
+      chunks.push(Buffer.from(value));
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return Buffer.concat(chunks, total).toString("utf8");
+}
+
 export async function parseBody<T extends z.ZodType>(
   req: NextRequest,
   schema: T,
 ): Promise<{ data: z.infer<T> } | { error: NextResponse }> {
   let raw: unknown;
   try {
-    raw = await req.json();
+    const text = await readBoundedText(req, MAX_JSON_BODY_BYTES);
+    if (text === "too_large") {
+      return { error: jsonError("Request payload too large", 413) };
+    }
+    raw = JSON.parse(text);
   } catch {
     return { error: jsonError("Invalid JSON body", 400) };
   }

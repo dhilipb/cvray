@@ -109,7 +109,7 @@ export function CliDock() {
           active={isActive}
           visible={open}
           restartNonce={restartNonces[id]}
-          onStatusChange={(next) => handleStatusChange(id, next)}
+          onStatusChange={handleStatusChange}
         />
       </Box>,
     );
@@ -143,7 +143,21 @@ export function CliDock() {
         }}
       >
         <Box
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize AI dock"
+          aria-valuenow={width}
+          tabIndex={0}
           onMouseDown={handleResizeMouseDown}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft") {
+              e.preventDefault();
+              setWidth(width + 24);
+            } else if (e.key === "ArrowRight") {
+              e.preventDefault();
+              setWidth(width - 24);
+            }
+          }}
           sx={{
             position: "absolute",
             top: 0,
@@ -153,7 +167,7 @@ export function CliDock() {
             cursor: "col-resize",
             zIndex: 10,
             bgcolor: dragging ? DOCK_COLORS.accent : "transparent",
-            "&:hover": { bgcolor: DOCK_COLORS.accent },
+            "&:hover, &:focus-visible": { bgcolor: DOCK_COLORS.accent, outline: "none" },
           }}
         />
         <CliDockHeader

@@ -3,7 +3,9 @@ import { z } from "zod";
 import { getActiveContext, setActiveContext } from "@/lib/store";
 import { parseBody, serverError } from "@/app/api/profiles/_lib";
 
-/* --------- Validation Schema --------- */
+/* --------- Route Config & Validation Schema --------- */
+
+export const dynamic = "force-dynamic";
 
 const contextSchema = z.object({
   route: z.string().trim().min(1).max(500),

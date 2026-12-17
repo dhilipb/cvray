@@ -1,10 +1,17 @@
+import { MAX_CV_JSON_LENGTH, parseCv } from "@/lib/cv/mutations";
 import { CVData } from "@/lib/types";
-import { cvSchema } from "@/lib/schemas/cv";
 
 export type StepErrors = Record<string, string>;
 
+/* --------- Normalization & Cleanup --------- */
+
 /** Fill missing fields so every input stays controlled and every list is an array. */
 export function normalizeCV<T extends Partial<CVData>>(d: T): T & CVData {
+  const rawSkills = Array.isArray(d.skills) ? d.skills : [];
+  const rawExp = Array.isArray(d.experience) ? d.experience : [];
+  const rawEdu = Array.isArray(d.education) ? d.education : [];
+  const rawCerts = Array.isArray(d.certifications) ? d.certifications : [];
+
   return {
     ...d,
     name: d.name ?? "",
@@ -16,38 +23,55 @@ export function normalizeCV<T extends Partial<CVData>>(d: T): T & CVData {
     summary: d.summary ?? "",
     coverLetter: d.coverLetter ?? "",
     other: { label: d.other?.label ?? "", value: d.other?.value ?? "" },
-    // Data may come from the DB, an LLM parse or a file, so fields can be missing at runtime.
-    skills: (d.skills ?? []).map((s) => ({ ...s, name: s.name ?? "", items: s.items ?? "" })),
-    experience: (d.experience ?? []).map((e) => ({
+    skills: rawSkills.map((s) => ({ ...s, name: s?.name ?? "", items: s?.items ?? "" })),
+    experience: rawExp.map((e) => ({
       ...e,
-      role: e.role ?? "",
-      company: e.company ?? "",
-      client: e.client ?? "",
-      dates: e.dates ?? "",
-      bulletPoints: e.bulletPoints?.length ? e.bulletPoints : [""],
+      role: e?.role ?? "",
+      company: e?.company ?? "",
+      client: e?.client ?? "",
+      dates: e?.dates ?? "",
+      bulletPoints: Array.isArray(e?.bulletPoints) && e.bulletPoints.length ? e.bulletPoints : [""],
     })),
-    education: (d.education ?? []).map((e) => ({
+    education: rawEdu.map((e) => ({
       ...e,
-      degree: e.degree ?? "",
-      institution: e.institution ?? "",
-      location: e.location ?? "",
-      details: e.details ?? "",
+      degree: e?.degree ?? "",
+      institution: e?.institution ?? "",
+      location: e?.location ?? "",
+      details: e?.details ?? "",
     })),
-    certifications: (d.certifications ?? []).map((c) => ({
+    certifications: rawCerts.map((c) => ({
       ...c,
-      name: c.name ?? "",
-      date: c.date ?? "",
+      name: c?.name ?? "",
+      date: c?.date ?? "",
     })),
   };
 }
 
+/** Strips editor placeholder empty fields (empty `other`, phantom `[""]` bullets) before saving. */
+export function cleanCVForSave<T extends CVData>(d: T): T {
+  const hasOther = Boolean(d.other?.label?.trim() || d.other?.value?.trim());
+  const cleanedExperience = (d.experience || []).map((e) => ({
+    ...e,
+    bulletPoints: (e.bulletPoints || []).filter((bp) => bp.trim().length > 0),
+  }));
+  const result = {
+    ...d,
+    experience: cleanedExperience,
+  };
+  if (!hasOther) {
+    delete result.other;
+  }
+  return result;
+}
+
 /** Parse untrusted JSON (file import / localStorage draft) into CVData, or throw. */
 export function parseCV(text: string): CVData {
-  const raw: unknown = JSON.parse(text);
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("Not a CV object");
-  const result = cvSchema.safeParse(normalizeCV(raw as Partial<CVData>));
-  if (!result.success) throw new Error(result.error.issues[0]?.message ?? "Invalid CV data");
-  return normalizeCV(result.data as CVData);
+  if (text.length > MAX_CV_JSON_LENGTH * 2) {
+    throw new Error("CV JSON file is too large.");
+  }
+  const parsed = parseCv(text);
+  if (!parsed) throw new Error("Invalid CV JSON structure or exceeds size limit.");
+  return normalizeCV(parsed);
 }
 
 export function moveItem<T>(arr: T[], from: number, to: number): T[] {

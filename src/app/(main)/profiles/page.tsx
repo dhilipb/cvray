@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Button, Alert } from "@mui/material";
 import CloudUploadOutlinedIcon from "@mui/icons-material/CloudUploadOutlined";
 import { useRouter } from "next/navigation";
@@ -35,22 +35,32 @@ export default function ProfilesPage() {
     updatePageContext({ route: "/profiles" });
   }, [updatePageContext]);
 
+  const fetchAbortRef = useRef<AbortController | null>(null);
+
   const fetchProfiles = useCallback(async () => {
+    fetchAbortRef.current?.abort();
+    const controller = new AbortController();
+    fetchAbortRef.current = controller;
+
     try {
       setError(null);
-      const res = await fetch("/api/profiles");
-      const data = await res.json();
+      const res = await fetch("/api/profiles", { signal: controller.signal });
+      const data = await res.json().catch(() => ({}));
+      if (controller.signal.aborted) return;
       if (res.ok && data.success) setProfiles(data.profiles ?? []);
       else setError(data.error || "Failed to fetch Base CVs");
     } catch {
-      setError("An error occurred while fetching Base CVs");
+      if (!controller.signal.aborted) {
+        setError("An error occurred while fetching Base CVs");
+      }
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void fetchProfiles();
+    return () => fetchAbortRef.current?.abort();
   }, [fetchProfiles]);
 
   useDataSync(() => {

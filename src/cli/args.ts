@@ -14,7 +14,7 @@ const BOOLEAN_FLAGS = new Set(["json", "stdin", "help", "h", "version", "v"]);
 
 export function parseArgs(argv: string[]): ParsedArgs {
   const positionals: string[] = [];
-  const flags: Record<string, string | boolean> = {};
+  const flags = Object.create(null) as Record<string, string | boolean>;
   let endOfFlags = false;
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -32,6 +32,11 @@ export function parseArgs(argv: string[]): ParsedArgs {
 
     if (token === "-h") {
       flags.help = true;
+      continue;
+    }
+
+    if (token === "-v") {
+      flags.version = true;
       continue;
     }
 
@@ -121,8 +126,9 @@ export function printJson(data: unknown): void {
 }
 
 export function truncate(text: string, maxLen: number): string {
-  if (text.length <= maxLen) return text;
-  return `${text.slice(0, Math.max(0, maxLen - 1))}…`;
+  const chars = Array.from(text);
+  if (chars.length <= maxLen) return text;
+  return `${chars.slice(0, Math.max(0, maxLen - 1)).join("")}…`;
 }
 
 export function printTable(headers: string[], rows: string[][]): void {

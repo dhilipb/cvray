@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { JobWithProfileSummary } from "@/lib/types";
 import { useDataSync } from "@/lib/hooks/useDataSync";
 import type { ProfileWithCount } from "@/components/cv/ProfileCard";
@@ -15,30 +15,40 @@ export function useWorkspaceData() {
   const [error, setError] = useState<string | null>(null);
   const [seeding, setSeeding] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
+  const fetchAbortRef = useRef<AbortController | null>(null);
 
   const fetchAll = useCallback(async () => {
+    fetchAbortRef.current?.abort();
+    const controller = new AbortController();
+    fetchAbortRef.current = controller;
+
     try {
       setError(null);
       const [profRes, appRes] = await Promise.all([
-        fetch("/api/profiles"),
-        fetch("/api/applications"),
+        fetch("/api/profiles", { signal: controller.signal }),
+        fetch("/api/applications", { signal: controller.signal }),
       ]);
       const [profData, appData] = await Promise.all([
         profRes.json().catch(() => ({})),
         appRes.json().catch(() => ({})),
       ]);
+      if (controller.signal.aborted) return;
+
       if (profRes.ok && profData.success) setProfiles(profData.profiles ?? []);
       else setError(profData.error || "Failed to load workspace data");
       if (appRes.ok && appData.success) setApplications(appData.applications ?? appData.jobs ?? []);
     } catch {
-      setError("Failed to connect to workspace API");
+      if (!controller.signal.aborted) {
+        setError("Failed to connect to workspace API");
+      }
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void fetchAll();
+    return () => fetchAbortRef.current?.abort();
   }, [fetchAll]);
 
   useDataSync(() => {

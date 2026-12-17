@@ -1,10 +1,12 @@
 import {
   getActiveContext,
   getDataDir,
-  listAllJobsWithProfile,
-  listProfiles,
+  getJobsDir,
+  getProfilesDir,
+  listJsonFiles,
   seedSampleWorkspace,
 } from "@/lib/store";
+import type { StoredJob, StoredProfile } from "@/lib/types";
 import { describePage } from "./pageInfo";
 import {
   formatShortDate,
@@ -19,29 +21,35 @@ import {
 
 export async function runStatus(args: ParsedArgs): Promise<void> {
   const asJson = getBoolFlag(args, "json");
-  const [profiles, jobs, activeContext] = await Promise.all([
-    listProfiles(),
-    listAllJobsWithProfile(),
+  const [profiles, rawJobs, activeContext] = await Promise.all([
+    listJsonFiles<StoredProfile>(getProfilesDir()),
+    listJsonFiles<StoredJob>(getJobsDir()),
     getActiveContext(),
   ]);
 
-  const statusCounts: Record<string, number> = {};
-  for (let i = 0; i < jobs.length; i += 1) {
-    const st = jobs[i].status || "Unknown";
+  const profileNames = new Map<string, string>();
+  for (let i = 0; i < profiles.length; i += 1) {
+    profileNames.set(profiles[i].id, profiles[i].name);
+  }
+  rawJobs.sort((a, b) => (b.appliedAt || "").localeCompare(a.appliedAt || ""));
+
+  const statusCounts = Object.create(null) as Record<string, number>;
+  for (let i = 0; i < rawJobs.length; i += 1) {
+    const st = rawJobs[i].status || "Unknown";
     statusCounts[st] = (statusCounts[st] ?? 0) + 1;
   }
 
-  const recentLimit = Math.min(5, jobs.length);
+  const recentLimit = Math.min(5, rawJobs.length);
   const recentApplications = [];
   for (let i = 0; i < recentLimit; i += 1) {
-    const job = jobs[i];
+    const job = rawJobs[i];
     recentApplications.push({
       id: job.id,
       company: job.company,
       role: job.role,
       status: job.status,
       profileId: job.userProfileId,
-      profileName: job.profileName,
+      profileName: profileNames.get(job.userProfileId) ?? "Unknown Profile",
       appliedAt: job.appliedAt,
     });
   }
@@ -49,8 +57,8 @@ export async function runStatus(args: ParsedArgs): Promise<void> {
   const summary = {
     dataDir: getDataDir(),
     profileCount: profiles.length,
-    jobCount: jobs.length,
-    statusCounts,
+    jobCount: rawJobs.length,
+    statusCounts: { ...statusCounts },
     activeContext,
     recentApplications,
   };

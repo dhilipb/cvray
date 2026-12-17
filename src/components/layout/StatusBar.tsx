@@ -11,7 +11,14 @@ import { LiveStatusPill } from "./LiveStatusPill";
 
 export function StatusBar() {
   const pathname = usePathname() ?? "/";
-  const { open, toggleOpen, liveConnected } = useTerminal();
+  const { open, toggleOpen, liveConnected, pageContext } = useTerminal();
+
+  const breadcrumbParts: string[] = [];
+  if (pageContext?.profileName) breadcrumbParts.push(pageContext.profileName);
+  if (pageContext?.jobRole && pageContext?.jobCompany) {
+    breadcrumbParts.push(`${pageContext.jobRole} @ ${pageContext.jobCompany}`);
+  }
+  const locationLabel = breadcrumbParts.length > 0 ? breadcrumbParts.join(" / ") : pathname;
 
   return (
     <Box
@@ -33,9 +40,16 @@ export function StatusBar() {
       <LiveStatusPill connected={liveConnected} />
       <Box
         component="span"
-        sx={{ color: TOKENS.inkMuted, overflow: "hidden", whiteSpace: "nowrap" }}
+        title={pathname}
+        sx={{
+          color: TOKENS.inkMuted,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+          minWidth: 0,
+        }}
       >
-        {pathname}
+        {locationLabel}
       </Box>
       <Box sx={{ flex: 1 }} />
       <ButtonBase
@@ -44,6 +58,7 @@ export function StatusBar() {
         sx={{
           px: 0.75,
           height: "100%",
+          flexShrink: 0,
           fontSize: "inherit",
           fontFamily: "inherit",
           color: open ? TOKENS.accent : "inherit",

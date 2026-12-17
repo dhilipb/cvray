@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { listAllJobsWithProfile } from "@/lib/store";
 import { serverError } from "@/app/api/profiles/_lib";
 
-/* --------- Types --------- */
+/* --------- Route Config & Types --------- */
+
+export const dynamic = "force-dynamic";
 
 interface ApplicationListItem {
   id: string;
