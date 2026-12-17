@@ -1,49 +1,75 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { Box, Typography, Button, Grid, Alert, Skeleton, Stack } from "@mui/material";
-import AddIcon from "@mui/icons-material/Add";
+import { Box, Typography, Button, Alert, Stack } from "@mui/material";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import { useRouter } from "next/navigation";
-
-import { ProfileCard, ProfileWithCount } from "@/components/cv/ProfileCard";
+import { useTerminal } from "@/components/terminal/TerminalContext";
+import { useDataSync } from "@/lib/hooks/useDataSync";
+import type { ProfileWithCount } from "@/components/cv/ProfileCard";
 import { CreateProfileDialog } from "@/components/cv/CreateProfileDialog";
+import { NewJobDialog } from "@/components/cv/NewJobDialog";
 import { ConfirmDialog } from "@/components/cv/ConfirmDialog";
-import { Toast, ToastState } from "@/components/cv/Toast";
+import { Toast, type ToastState } from "@/components/cv/Toast";
+import { BaseCvGridSection } from "@/components/workspace/BaseCvGridSection";
+import { TOKENS } from "@/theme";
 
-/* --------- Page Component --------- */
+/* --------- ProfilesPage Component --------- */
 
 export default function ProfilesPage() {
   const router = useRouter();
+  const { updatePageContext } = useTerminal();
+
   const [profiles, setProfiles] = useState<ProfileWithCount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [seeding, setSeeding] = useState(false);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [pickedFile, setPickedFile] = useState<File | null>(null);
+  const [newJobProfileId, setNewJobProfileId] = useState<string | null>(null);
   const [deletingProfile, setDeletingProfile] = useState<ProfileWithCount | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
+
+  useEffect(() => {
+    updatePageContext({ route: "/profiles" });
+  }, [updatePageContext]);
 
   const fetchProfiles = useCallback(async () => {
     try {
       setError(null);
       const res = await fetch("/api/profiles");
       const data = await res.json();
-      if (res.ok && data.success) {
-        setProfiles(data.profiles);
-      } else {
-        setError(data.error || "Failed to fetch profiles");
-      }
-    } catch (err) {
-      setError("An error occurred while fetching profiles");
-      console.error(err);
+      if (res.ok && data.success) setProfiles(data.profiles ?? []);
+      else setError(data.error || "Failed to fetch Base CVs");
+    } catch {
+      setError("An error occurred while fetching Base CVs");
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchProfiles();
+    void fetchProfiles();
   }, [fetchProfiles]);
+
+  useDataSync(() => {
+    void fetchProfiles();
+  });
+
+  const handleLoadSample = async () => {
+    setSeeding(true);
+    try {
+      const res = await fetch("/api/seed", { method: "POST" });
+      if (!res.ok) throw new Error();
+      setToast({ message: "Sample Base CV loaded", severity: "success" });
+      await fetchProfiles();
+    } catch {
+      setToast({ message: "Failed to load sample data", severity: "error" });
+    } finally {
+      setSeeding(false);
+    }
+  };
 
   const handleDelete = async () => {
     if (!deletingProfile) return;
@@ -52,10 +78,10 @@ export default function ProfilesPage() {
       const res = await fetch(`/api/profiles/${deletingProfile.id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
       setProfiles((list) => list.filter((p) => p.id !== deletingProfile.id));
-      setToast({ message: "Profile deleted", severity: "success" });
+      setToast({ message: "Base CV deleted", severity: "success" });
       setDeletingProfile(null);
     } catch {
-      setToast({ message: "Failed to delete profile", severity: "error" });
+      setToast({ message: "Failed to delete Base CV", severity: "error" });
     } finally {
       setDeleting(false);
     }
@@ -64,114 +90,88 @@ export default function ProfilesPage() {
   const jobCount = deletingProfile?._count?.JobApplications ?? 0;
 
   return (
-    <Box>
+    <Box sx={{ maxWidth: 1180, mx: "auto", px: { xs: 2, sm: 3 }, py: 2.5 }}>
       <Stack
         direction={{ xs: "column", sm: "row" }}
-        spacing={1}
-        sx={{
-          justifyContent: "space-between",
-          alignItems: { xs: "stretch", sm: "center" },
-          mb: 0.5,
-        }}
+        spacing={1.5}
+        sx={{ justifyContent: "space-between", alignItems: { sm: "center" }, mb: 2.5 }}
       >
-        <Typography
-          variant="h5"
-          component="h1"
-          sx={{
-            fontWeight: 800,
-            fontFamily: '"Outfit", sans-serif',
-            color: "text.primary",
-            fontSize: { xs: "1.25rem", sm: "1.5rem" },
-          }}
-        >
-          Base Profiles
-        </Typography>
+        <Box>
+          <Typography
+            variant="h5"
+            component="h1"
+            sx={{ fontWeight: 700, color: TOKENS.inkPrimary }}
+          >
+            Base CVs
+          </Typography>
+          <Typography variant="body2" sx={{ color: TOKENS.inkSecondary }}>
+            Select a Base CV to manage its job applications or edit your foundational resume.
+          </Typography>
+        </Box>
         <Button
           size="small"
           variant="contained"
-          startIcon={<AddIcon />}
-          onClick={() => setCreateDialogOpen(true)}
-          sx={{}}
+          startIcon={<CloudUploadIcon />}
+          onClick={() => {
+            setPickedFile(null);
+            setCreateDialogOpen(true);
+          }}
         >
-          Create Profile
+          Upload Base CV
         </Button>
       </Stack>
-
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-        Manage your foundational profiles. Select a profile to start tracking and tailoring job
-        applications for it.
-      </Typography>
 
       {error && (
         <Alert
           severity="error"
           sx={{ mb: 2 }}
-          action={
-            <Button color="inherit" size="small" onClick={fetchProfiles}>
-              Retry
-            </Button>
-          }
+          action={<Button onClick={fetchProfiles}>Retry</Button>}
         >
           {error}
         </Alert>
       )}
 
-      {loading ? (
-        <Grid container spacing={3}>
-          {[0, 1, 2].map((i) => (
-            <Grid size={{ xs: 12, sm: 6, md: 4 }} key={i}>
-              <Skeleton variant="rounded" height={240} sx={{ borderRadius: 3.5 }} />
-            </Grid>
-          ))}
-        </Grid>
-      ) : profiles.length === 0 && !error ? (
-        <Box
-          sx={{
-            textAlign: "center",
-            py: 4,
-            px: 2,
-            bgcolor: "background.paper",
-            borderRadius: 2,
-            border: "1px dashed rgba(255,255,255,0.1)",
-          }}
-        >
-          <CloudUploadIcon sx={{ fontSize: 48, color: "rgba(16,185,129,0.6)", mb: 1 }} />
-          <Typography variant="h6" color="text.primary" gutterBottom>
-            No profiles yet
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-            Upload your CV and AI will turn it into an editable base profile.
-          </Typography>
-          <Button
-            variant="outlined"
-            color="primary"
-            onClick={() => setCreateDialogOpen(true)}
-            startIcon={<AddIcon />}
-          >
-            Upload CV
-          </Button>
-        </Box>
-      ) : (
-        <Grid container spacing={3}>
-          {profiles.map((profile) => (
-            <Grid size={{ xs: 12, sm: 6, md: 4 }} key={profile.id}>
-              <ProfileCard
-                profile={profile}
-                onClick={(id) => router.push(`/profiles/${id}/jobs`)}
-                onEdit={(id) => router.push(`/profiles/${id}/edit`)}
-                onDelete={setDeletingProfile}
-              />
-            </Grid>
-          ))}
-        </Grid>
-      )}
+      <BaseCvGridSection
+        profiles={profiles}
+        loading={loading}
+        seeding={seeding}
+        onOpenJobs={(id) => router.push(`/profiles/${id}/jobs`)}
+        onEditProfile={(id) => router.push(`/profiles/${id}/edit`)}
+        onNewJob={(p) => setNewJobProfileId(p.id)}
+        onDeleteProfile={setDeletingProfile}
+        onFilePicked={(file) => {
+          setPickedFile(file);
+          setCreateDialogOpen(true);
+        }}
+        onOpenUpload={() => {
+          setPickedFile(null);
+          setCreateDialogOpen(true);
+        }}
+        onLoadSample={handleLoadSample}
+      />
 
-      {/* Dialog navigates to the new profile on success, so no refetch is needed on close */}
-      <CreateProfileDialog open={createDialogOpen} onClose={() => setCreateDialogOpen(false)} />
+      <CreateProfileDialog
+        open={createDialogOpen}
+        initialFile={pickedFile}
+        onClose={() => {
+          setCreateDialogOpen(false);
+          setPickedFile(null);
+        }}
+      />
+
+      <NewJobDialog
+        open={Boolean(newJobProfileId)}
+        profileId={newJobProfileId ?? ""}
+        onClose={(success, created, usedProfileId) => {
+          const pid = usedProfileId ?? newJobProfileId;
+          setNewJobProfileId(null);
+          if (success && created && pid) router.push(`/profiles/${pid}/jobs/${created.id}/cv`);
+        }}
+      />
 
       <ConfirmDialog
-        open={!!deletingProfile}
-        title="Delete profile?"
+        open={Boolean(deletingProfile)}
+        title="Delete Base CV?"
         message={
           deletingProfile && (
             <>

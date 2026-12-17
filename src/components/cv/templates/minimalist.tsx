@@ -245,7 +245,9 @@ export const MinimalistCV = ({ data, colors }: { data: CVData; colors?: ColorPal
         return (
           <View key="summary">
             <Text style={baseStyles.sectionTitle}>{summaryLabel}</Text>
-            <Text style={baseStyles.summaryText}>{data.summary}</Text>
+            <Text style={baseStyles.summaryText}>
+              {renderBulletHtml(data.summary, baseStyles.boldText)}
+            </Text>
           </View>
         );
       case "skills":
@@ -350,7 +352,9 @@ export const MinimalistCV = ({ data, colors }: { data: CVData; colors?: ColorPal
         return (
           <View key="other" style={baseStyles.otherSection} wrap={false}>
             <Text style={baseStyles.sectionTitle}>{otherLabel}</Text>
-            <Text style={baseStyles.summaryText}>{data.other.value}</Text>
+            <Text style={baseStyles.summaryText}>
+              {renderBulletHtml(data.other.value, baseStyles.boldText)}
+            </Text>
           </View>
         );
       default:
@@ -365,7 +369,11 @@ export const MinimalistCV = ({ data, colors }: { data: CVData; colors?: ColorPal
           return (
             <View key={customSec.id}>
               <Text style={baseStyles.sectionTitle}>{customSec.title}</Text>
-              {customSec.content && <Text style={baseStyles.summaryText}>{customSec.content}</Text>}
+              {customSec.content && (
+                <Text style={baseStyles.summaryText}>
+                  {renderBulletHtml(customSec.content, baseStyles.boldText)}
+                </Text>
+              )}
               {customSec.bulletPoints && customSec.bulletPoints.length > 0 && (
                 <View style={{ marginTop: 4 }}>
                   {customSec.bulletPoints.map((bp, bidx) => (

@@ -1,17 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import {
-  findOwnedProfile,
-  getUserId,
-  isAiRateLimited,
-  jsonError,
-  parseBody,
-  serverError,
-  unauthorized,
-} from "../../../_lib";
+import { clientIp } from "@/lib/rateLimit";
+import { findProfile, isAiRateLimited, jsonError, parseBody, serverError } from "../../../_lib";
 import { extractCompanyRole } from "../../../_extract";
 
+/* --------- Validation Schema --------- */
+
 const bodySchema = z.object({ jobDescription: z.string().trim().min(1).max(50_000) });
+
+/* --------- Extract Company & Role --------- */
 
 // Pulls company + job title out of a pasted job description so the form can prefill.
 export async function POST(
@@ -20,13 +17,18 @@ export async function POST(
 ) {
   try {
     const { profileId } = await params;
-    const userId = await getUserId();
-    if (!userId) return unauthorized();
-    if (!(await findOwnedProfile(userId, profileId))) return jsonError("Profile not found", 404);
+    if (!(await findProfile(profileId))) return jsonError("Profile not found", 404);
 
     const parsed = await parseBody(req, bodySchema);
     if ("error" in parsed) return parsed.error;
-    if (isAiRateLimited(userId)) return jsonError("Too many AI requests, try again later", 429);
+
+    if (!process.env.GEMINI_API_KEY?.trim()) {
+      return NextResponse.json({ success: true, company: "", role: "" });
+    }
+
+    if (isAiRateLimited(clientIp(req.headers))) {
+      return jsonError("Too many AI requests, try again later", 429);
+    }
 
     return NextResponse.json({
       success: true,

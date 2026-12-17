@@ -218,7 +218,9 @@ export const ModernCV = ({ data, colors }: { data: CVData; colors?: ColorPalette
         if (!data.summary) return null;
         return (
           <View key="summary" style={[baseStyles.summaryContainer, { borderLeftColor: c.primary }]}>
-            <Text style={baseStyles.summaryText}>{data.summary}</Text>
+            <Text style={baseStyles.summaryText}>
+              {renderBulletHtml(data.summary, baseStyles.boldText)}
+            </Text>
           </View>
         );
       case "skills":
@@ -329,7 +331,9 @@ export const ModernCV = ({ data, colors }: { data: CVData; colors?: ColorPalette
         return (
           <View key="other" wrap={false}>
             <Text style={[baseStyles.sectionTitle, { color: c.primary }]}>{otherLabel}</Text>
-            <Text style={baseStyles.summaryText}>{data.other.value}</Text>
+            <Text style={baseStyles.summaryText}>
+              {renderBulletHtml(data.other.value, baseStyles.boldText)}
+            </Text>
           </View>
         );
       default:
@@ -346,7 +350,9 @@ export const ModernCV = ({ data, colors }: { data: CVData; colors?: ColorPalette
               <Text style={[baseStyles.sectionTitle, { color: c.primary }]}>{customSec.title}</Text>
               {customSec.content && (
                 <View style={[baseStyles.summaryContainer, { borderLeftColor: c.primary }]}>
-                  <Text style={baseStyles.summaryText}>{customSec.content}</Text>
+                  <Text style={baseStyles.summaryText}>
+                    {renderBulletHtml(customSec.content, baseStyles.boldText)}
+                  </Text>
                 </View>
               )}
               {customSec.bulletPoints && customSec.bulletPoints.length > 0 && (

@@ -6,28 +6,27 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
-  Box,
-  TextField,
   Button,
   Alert,
-  Grid,
-  MenuItem,
   CircularProgress,
   useMediaQuery,
   useTheme,
 } from "@mui/material";
-import { JOB_STATUSES, Job } from "./jobUtils";
+import { TOKENS } from "@/theme";
+import type { Job } from "./jobUtils";
+import { JobFormFields, type JobFormValues, type ProfileOption } from "./JobFormFields";
 
-/* --------- Interface & Props --------- */
+/* --------- Types & Defaults --------- */
+
 interface NewJobDialogProps {
   open: boolean;
   profileId: string;
-  /** When set, the dialog edits this job instead of creating a new one. */
+  profiles?: ProfileOption[];
   job?: Job | null;
-  onClose: (success?: boolean, job?: Job) => void;
+  onClose: (success?: boolean, job?: Job, usedProfileId?: string) => void;
 }
 
-const emptyForm = {
+const EMPTY_FORM: JobFormValues = {
   company: "",
   role: "",
   jobDescription: "",
@@ -37,19 +36,22 @@ const emptyForm = {
 };
 
 /* --------- NewJobDialog Component --------- */
-export function NewJobDialog({ open, profileId, job, onClose }: NewJobDialogProps) {
+
+export function NewJobDialog({ open, profileId, profiles, job, onClose }: NewJobDialogProps) {
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
-  const isEdit = !!job;
+  const isEdit = Boolean(job);
+
+  const [selectedProfileId, setSelectedProfileId] = useState(profileId);
   const [saving, setSaving] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState<JobFormValues>(EMPTY_FORM);
   const [extracting, setExtracting] = useState(false);
 
-  // Reset the form each time the dialog opens (prefilled in edit mode)
   useEffect(() => {
     if (!open) return;
     setDialogError(null);
+    setSelectedProfileId(job?.userProfileId ?? profileId);
     setForm(
       job
         ? {
@@ -60,46 +62,41 @@ export function NewJobDialog({ open, profileId, job, onClose }: NewJobDialogProp
             status: job.status,
             notes: job.notes ?? "",
           }
-        : emptyForm,
+        : EMPTY_FORM,
     );
-  }, [open, job]);
+  }, [open, job, profileId]);
 
-  const set = (key: keyof typeof emptyForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setForm({ ...form, [key]: e.target.value });
-
-  // Pasting a JD into an untouched create form fills company + title via AI.
   const extractFromJd = async (jobDescription: string) => {
-    if (isEdit || form.company || form.role || !jobDescription.trim()) return;
+    if (isEdit || form.company || form.role || !jobDescription.trim() || !selectedProfileId) return;
     setExtracting(true);
     try {
-      const res = await fetch(`/api/profiles/${profileId}/jobs/extract`, {
+      const res = await fetch(`/api/profiles/${selectedProfileId}/jobs/extract`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ jobDescription }),
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        setForm((f) => ({
-          ...f,
+        setForm((prev) => ({
+          ...prev,
           jobDescription,
-          company: f.company || data.company,
-          role: f.role || data.role,
+          company: prev.company || data.company,
+          role: prev.role || data.role,
         }));
       }
-    } catch (err) {
-      console.error(err); // best effort: user can still type the fields
+    } catch {
+      // Best-effort extraction
     } finally {
       setExtracting(false);
     }
   };
 
-  const urlInvalid = !!form.url && !/^https?:\/\//i.test(form.url.trim());
+  const urlInvalid = Boolean(form.url && !/^https?:\/\//i.test(form.url.trim()));
   const canSubmit =
-    !saving && (!isEdit || (!!form.company.trim() && !!form.role.trim())) && !urlInvalid;
-  // Keep a legacy status (not in the pipeline) selectable so the field is not blank
-  const statusOptions = (JOB_STATUSES as readonly string[]).includes(form.status)
-    ? JOB_STATUSES
-    : [...JOB_STATUSES, form.status];
+    !saving &&
+    Boolean(selectedProfileId) &&
+    (!isEdit || (Boolean(form.company.trim()) && Boolean(form.role.trim()))) &&
+    !urlInvalid;
 
   const handleSubmit = async (e?: React.SyntheticEvent) => {
     e?.preventDefault();
@@ -107,29 +104,26 @@ export function NewJobDialog({ open, profileId, job, onClose }: NewJobDialogProp
     try {
       setSaving(true);
       setDialogError(null);
-      const res = await fetch(
-        isEdit ? `/api/profiles/${profileId}/jobs/${job.id}` : `/api/profiles/${profileId}/jobs`,
-        {
-          method: isEdit ? "PUT" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...form, url: form.url.trim() }),
-        },
-      );
+      const endpoint = isEdit
+        ? `/api/profiles/${selectedProfileId}/jobs/${job?.id}`
+        : `/api/profiles/${selectedProfileId}/jobs`;
+      const res = await fetch(endpoint, {
+        method: isEdit ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...form, url: form.url.trim() }),
+      });
       const data = await res.json();
       if (res.ok && data.success) {
-        onClose(true, data.job);
+        onClose(true, data.job, selectedProfileId);
       } else {
-        setDialogError(data.error || `Failed to ${isEdit ? "update" : "create"} job`);
+        setDialogError(data.error || `Failed to ${isEdit ? "update" : "create"} application`);
       }
-    } catch (err) {
-      console.error(err);
-      setDialogError("An error occurred");
+    } catch {
+      setDialogError("An error occurred while saving");
     } finally {
       setSaving(false);
     }
   };
-
-  const willUseAi = !isEdit && !!form.jobDescription.trim();
 
   return (
     <Dialog
@@ -141,127 +135,44 @@ export function NewJobDialog({ open, profileId, job, onClose }: NewJobDialogProp
       aria-labelledby="job-dialog-title"
       slotProps={{ paper: { component: "form", onSubmit: handleSubmit } }}
     >
-      <DialogTitle
-        id="job-dialog-title"
-        sx={{ fontWeight: 700, fontFamily: '"Outfit", sans-serif' }}
-      >
-        {isEdit ? "Edit Application" : "New Application"}
+      <DialogTitle id="job-dialog-title" sx={{ fontWeight: 700 }}>
+        {isEdit ? "Edit Application" : "New Job Application"}
       </DialogTitle>
 
-      <DialogContent dividers sx={{ borderColor: "rgba(255,255,255,0.05)" }}>
+      <DialogContent dividers>
         {dialogError && (
-          <Alert severity="error" sx={{ mb: 3 }}>
+          <Alert severity="error" sx={{ mb: 2 }}>
             {dialogError}
           </Alert>
         )}
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 3, pt: 1 }}>
-          <Grid container spacing={2}>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <TextField
-                fullWidth
-                required={isEdit}
-                label="Company Name"
-                helperText={isEdit ? undefined : "Optional, filled from the description"}
-                value={form.company}
-                onChange={set("company")}
-                slotProps={{ htmlInput: { maxLength: 200 } }}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <TextField
-                fullWidth
-                required={isEdit}
-                label="Job Title"
-                helperText={isEdit ? undefined : "Optional, filled from the description"}
-                value={form.role}
-                onChange={set("role")}
-                slotProps={{ htmlInput: { maxLength: 200 } }}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 8 }}>
-              <TextField
-                fullWidth
-                type="url"
-                label="Job Posting URL"
-                placeholder="https://..."
-                value={form.url}
-                onChange={set("url")}
-                error={urlInvalid}
-                helperText={urlInvalid ? "Must start with http:// or https://" : " "}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <TextField
-                select
-                fullWidth
-                label="Status"
-                value={form.status}
-                onChange={set("status")}
-              >
-                {statusOptions.map((s) => (
-                  <MenuItem key={s} value={s}>
-                    {s}
-                  </MenuItem>
-                ))}
-              </TextField>
-            </Grid>
-          </Grid>
-
-          <TextField
-            fullWidth
-            autoFocus={!isEdit}
-            label="Job Description"
-            multiline
-            minRows={isEdit ? 4 : 6}
-            maxRows={14}
-            placeholder="Paste the job description here so AI can analyze and tailor your CV..."
-            value={form.jobDescription}
-            onChange={set("jobDescription")}
-            onPaste={(e) => void extractFromJd(e.clipboardData.getData("text"))}
-            helperText={
-              extracting
-                ? "Reading company and job title..."
-                : isEdit
-                  ? "Editing the description does not regenerate the tailored CV."
-                  : "Optional. With a description, AI drafts a tailored cover letter (takes a few seconds)."
-            }
-          />
-
-          <TextField
-            fullWidth
-            label="Notes"
-            multiline
-            minRows={2}
-            maxRows={8}
-            placeholder="Recruiter contact, interview dates, salary range..."
-            value={form.notes}
-            onChange={set("notes")}
-          />
-        </Box>
+        <JobFormFields
+          form={form}
+          isEdit={isEdit}
+          extracting={extracting}
+          urlInvalid={urlInvalid}
+          selectedProfileId={selectedProfileId}
+          profiles={profiles}
+          onProfileChange={setSelectedProfileId}
+          onChange={(k, v) => setForm((prev) => ({ ...prev, [k]: v }))}
+          onPasteJd={(text) => void extractFromJd(text)}
+        />
       </DialogContent>
 
-      <DialogActions sx={{ p: 2 }}>
-        <Button onClick={() => onClose(false)} disabled={saving} sx={{ color: "text.secondary" }}>
+      <DialogActions sx={{ px: 2.5, py: 1.75 }}>
+        <Button
+          onClick={() => onClose(false)}
+          disabled={saving}
+          sx={{ color: TOKENS.inkSecondary }}
+        >
           Cancel
         </Button>
         <Button
           variant="contained"
           type="submit"
           disabled={!canSubmit}
-          startIcon={saving ? <CircularProgress size={16} color="inherit" /> : undefined}
-          sx={{
-            fontWeight: 600,
-          }}
+          startIcon={saving ? <CircularProgress size={14} color="inherit" /> : undefined}
         >
-          {saving
-            ? willUseAi
-              ? "Tailoring with AI..."
-              : "Saving..."
-            : isEdit
-              ? "Save Changes"
-              : willUseAi
-                ? "Tailor CV with AI"
-                : "Add Application"}
+          {saving ? "Saving..." : isEdit ? "Save Changes" : "Create Application"}
         </Button>
       </DialogActions>
     </Dialog>

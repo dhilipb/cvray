@@ -1,0 +1,45 @@
+@import "@xterm/xterm/css/xterm.css";
+
+/* --------- Base Document --------- */
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+  background-color: #0c0d10;
+  color: #f3f4f6;
+  color-scheme: dark;
+}
+
+/* --------- Focus Accessibility --------- */
+
+:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 2px;
+}
+
+/* --------- Flat Dark Scrollbars --------- */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #242832 #0c0d10;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0c0d10;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #242832;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #323846;
+}

@@ -1,86 +1,194 @@
 import { createTheme } from "@mui/material/styles";
 
-const theme = createTheme({
+/* --------- Design Tokens --------- */
+
+export const TOKENS = {
+  canvas: "#0C0D10",
+  surface1: "#13151A",
+  surface2: "#1A1D24",
+  border: "#242832",
+  borderHover: "#323846",
+  inkPrimary: "#F3F4F6",
+  inkSecondary: "#9CA3AF",
+  inkMuted: "#6B7280",
+  accent: "#10B981",
+  accentHover: "#059669",
+  accentInk: "#06281E",
+} as const;
+
+/* --------- Theme Definition --------- */
+
+export const theme = createTheme({
   palette: {
     mode: "dark",
     primary: {
-      main: "#10b981", // Neon Emerald
+      main: TOKENS.accent,
+      dark: TOKENS.accentHover,
+      contrastText: TOKENS.accentInk,
     },
     secondary: {
-      main: "#d946ef", // Vibrant Fuchsia
+      main: "#3B82F6",
+      contrastText: TOKENS.canvas,
     },
     background: {
-      default: "#09090b", // Obsidian / Zinc 950
-      paper: "rgba(24, 24, 27, 0.7)", // Zinc 900 with transparency
+      default: TOKENS.canvas,
+      paper: TOKENS.surface1,
     },
+    text: {
+      primary: TOKENS.inkPrimary,
+      secondary: TOKENS.inkSecondary,
+      disabled: TOKENS.inkMuted,
+    },
+    divider: TOKENS.border,
+    success: { main: "#10B981" },
+    info: { main: "#3B82F6" },
+    warning: { main: "#F59E0B" },
+    error: { main: "#EF4444" },
   },
   typography: {
-    fontFamily: '"Outfit", "Inter", "Roboto", "Helvetica", "Arial", sans-serif',
-    h1: {
-      fontWeight: 700,
-    },
-    h2: {
-      fontWeight: 700,
-    },
-    h3: {
-      fontWeight: 600,
-    },
-    button: {
-      textTransform: "none",
-      fontWeight: 600,
-    },
+    fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    h1: { fontFamily: '"Outfit", "Inter", sans-serif', fontWeight: 700, letterSpacing: "-0.02em" },
+    h2: { fontFamily: '"Outfit", "Inter", sans-serif', fontWeight: 700, letterSpacing: "-0.02em" },
+    h3: { fontFamily: '"Outfit", "Inter", sans-serif', fontWeight: 700, letterSpacing: "-0.015em" },
+    h4: { fontFamily: '"Outfit", "Inter", sans-serif', fontWeight: 700, letterSpacing: "-0.015em" },
+    h5: { fontFamily: '"Outfit", "Inter", sans-serif', fontWeight: 700, letterSpacing: "-0.01em" },
+    h6: { fontFamily: '"Outfit", "Inter", sans-serif', fontWeight: 600, letterSpacing: "-0.01em" },
+    button: { textTransform: "none", fontWeight: 600 },
+  },
+  shape: {
+    borderRadius: 6,
   },
   components: {
     MuiPaper: {
       styleOverrides: {
         root: {
-          backdropFilter: "blur(12px)",
-          WebkitBackdropFilter: "blur(12px)", // For Safari
-          border: "1px solid rgba(255, 255, 255, 0.08)",
-          boxShadow: "0 8px 32px 0 rgba(0, 0, 0, 0.5)",
-          borderRadius: 4,
-        },
-      },
-    },
-    MuiButton: {
-      styleOverrides: {
-        root: {
-          borderRadius: 4,
+          backgroundImage: "none",
+          backgroundColor: TOKENS.surface1,
+          border: `1px solid ${TOKENS.border}`,
           boxShadow: "none",
-          "&:hover": {
-            boxShadow: "0 4px 12px 0 rgba(16, 185, 129, 0.4)",
-          },
+          borderRadius: 8,
         },
-      },
-    },
-    // Solid surfaces for overlays: translucent paper hurts legibility over page content
-    MuiDialog: {
-      styleOverrides: {
-        paper: { backgroundColor: "#18181b", backgroundImage: "none", borderRadius: 12 },
-      },
-    },
-    MuiMenu: {
-      styleOverrides: {
-        paper: { backgroundColor: "#18181b", backgroundImage: "none" },
-      },
-    },
-    MuiSkeleton: {
-      styleOverrides: {
-        root: { backgroundColor: "rgba(255, 255, 255, 0.06)" },
       },
     },
     MuiCard: {
       styleOverrides: {
         root: {
-          backdropFilter: "blur(12px)",
-          WebkitBackdropFilter: "blur(12px)",
-          border: "1px solid rgba(255, 255, 255, 0.08)",
-          borderRadius: 4,
-          background: "linear-gradient(145deg, rgba(24,24,27,0.9) 0%, rgba(9,9,11,0.9) 100%)",
+          backgroundImage: "none",
+          backgroundColor: TOKENS.surface1,
+          border: `1px solid ${TOKENS.border}`,
+          boxShadow: "none",
+          borderRadius: 8,
         },
+      },
+    },
+    MuiAppBar: {
+      styleOverrides: {
+        root: {
+          backgroundImage: "none",
+          backgroundColor: TOKENS.surface1,
+          border: "none",
+          boxShadow: "none",
+          borderRadius: 0,
+        },
+      },
+    },
+    MuiButton: {
+      defaultProps: { disableElevation: true },
+      variants: [
+        {
+          props: { variant: "contained", color: "primary" },
+          style: {
+            backgroundColor: TOKENS.accent,
+            color: TOKENS.accentInk,
+            "&:hover": { backgroundColor: TOKENS.accentHover },
+          },
+        },
+      ],
+      styleOverrides: {
+        root: {
+          borderRadius: 6,
+          boxShadow: "none",
+          "&:hover": { boxShadow: "none" },
+          "&:focus-visible": { outline: `2px solid ${TOKENS.accent}`, outlineOffset: 2 },
+        },
+        outlined: {
+          borderColor: TOKENS.border,
+          "&:hover": { borderColor: TOKENS.borderHover, backgroundColor: TOKENS.surface2 },
+        },
+      },
+    },
+    MuiIconButton: {
+      styleOverrides: {
+        root: {
+          borderRadius: 6,
+          "&:focus-visible": { outline: `2px solid ${TOKENS.accent}`, outlineOffset: 2 },
+        },
+      },
+    },
+    MuiOutlinedInput: {
+      styleOverrides: {
+        root: {
+          backgroundColor: TOKENS.surface2,
+          borderRadius: 6,
+          "& .MuiOutlinedInput-notchedOutline": { borderColor: TOKENS.border },
+          "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: TOKENS.borderHover },
+          "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
+            borderColor: TOKENS.accent,
+            borderWidth: 1,
+          },
+        },
+      },
+    },
+    MuiDialog: {
+      styleOverrides: {
+        paper: {
+          backgroundColor: TOKENS.surface1,
+          backgroundImage: "none",
+          border: `1px solid ${TOKENS.border}`,
+          borderRadius: 8,
+          boxShadow: "none",
+        },
+      },
+    },
+    MuiMenu: {
+      styleOverrides: {
+        paper: {
+          backgroundColor: TOKENS.surface1,
+          backgroundImage: "none",
+          border: `1px solid ${TOKENS.border}`,
+          borderRadius: 8,
+          boxShadow: "none",
+        },
+      },
+    },
+    MuiChip: {
+      styleOverrides: {
+        root: { borderRadius: 6, fontWeight: 600 },
+      },
+    },
+    MuiTab: {
+      styleOverrides: {
+        root: {
+          textTransform: "none",
+          fontWeight: 600,
+          "&:focus-visible": { outline: `2px solid ${TOKENS.accent}`, outlineOffset: -2 },
+        },
+      },
+    },
+    MuiSkeleton: {
+      styleOverrides: {
+        root: { backgroundColor: TOKENS.surface2 },
+      },
+    },
+    MuiDivider: {
+      styleOverrides: {
+        root: { borderColor: TOKENS.border },
+      },
+    },
+    MuiAlert: {
+      styleOverrides: {
+        root: { borderRadius: 6, boxShadow: "none", border: `1px solid ${TOKENS.border}` },
       },
     },
   },
 });
-
-export default theme;

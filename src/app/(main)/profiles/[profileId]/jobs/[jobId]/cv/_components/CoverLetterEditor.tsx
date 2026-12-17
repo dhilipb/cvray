@@ -2,7 +2,10 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Box, Button, TextField, Typography } from "@mui/material";
-import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
+import AutoAwesomeOutlinedIcon from "@mui/icons-material/AutoAwesomeOutlined";
+import { TOKENS } from "@/theme";
+
+/* --------- Types --------- */
 
 interface Props {
   value: string;
@@ -11,12 +14,12 @@ interface Props {
   disabled?: boolean;
 }
 
-/** Plain-text cover letter editor; commits to the CV after a short pause in typing. */
-export const CoverLetterEditor = ({ value, onChange, onGenerate, disabled }: Props) => {
+/* --------- CoverLetterEditor Component --------- */
+
+export function CoverLetterEditor({ value, onChange, onGenerate, disabled }: Props) {
   const [draft, setDraft] = useState(value);
   const committed = useRef(value);
 
-  // Adopt external changes (AI edits, undo) when they differ from what we last committed.
   useEffect(() => {
     if (value !== committed.current) {
       committed.current = value;
@@ -35,18 +38,19 @@ export const CoverLetterEditor = ({ value, onChange, onGenerate, disabled }: Pro
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, p: 2, height: "100%" }}>
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-          Cover letter text
+      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+          Cover Letter
         </Typography>
         <Button
           size="small"
-          startIcon={<AutoAwesomeIcon />}
+          variant="outlined"
+          startIcon={<AutoAwesomeOutlinedIcon sx={{ fontSize: "14px !important" }} />}
           onClick={onGenerate}
           disabled={disabled}
-          sx={{ color: "#10b981" }}
+          sx={{ color: TOKENS.accent }}
         >
-          {value ? "Rewrite with AI" : "Generate with AI"}
+          {value ? "Rewrite with AI" : "Draft with AI"}
         </Button>
       </Box>
       <TextField
@@ -55,7 +59,7 @@ export const CoverLetterEditor = ({ value, onChange, onGenerate, disabled }: Pro
         minRows={12}
         value={draft}
         disabled={disabled}
-        placeholder="Write your cover letter here, or generate one with AI."
+        placeholder="Write your cover letter here, or draft one in the CLI dock."
         onChange={(e) => setDraft(e.target.value)}
         onBlur={() => {
           if (draft !== committed.current) {
@@ -69,11 +73,11 @@ export const CoverLetterEditor = ({ value, onChange, onGenerate, disabled }: Pro
           "& .MuiInputBase-root": { alignItems: "flex-start", fontSize: "0.85rem" },
         }}
       />
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="caption" sx={{ color: TOKENS.inkSecondary }}>
         {draft.trim()
           ? `${draft.trim().split(/\s+/).length} words`
           : "Empty — a placeholder letter is shown in the PDF."}
       </Typography>
     </Box>
   );
-};
+}

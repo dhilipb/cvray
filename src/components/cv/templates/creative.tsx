@@ -266,7 +266,9 @@ export const CreativeCV = ({ data, colors }: { data: CVData; colors?: ColorPalet
         return (
           <View key="summary">
             <Text style={[baseStyles.sectionTitle, { color: c.primaryDark }]}>{summaryLabel}</Text>
-            <Text style={baseStyles.summaryText}>{data.summary}</Text>
+            <Text style={baseStyles.summaryText}>
+              {renderBulletHtml(data.summary, baseStyles.boldText)}
+            </Text>
           </View>
         );
       case "skills":
@@ -373,7 +375,9 @@ export const CreativeCV = ({ data, colors }: { data: CVData; colors?: ColorPalet
         return (
           <View key="other" style={baseStyles.otherSection} wrap={false}>
             <Text style={[baseStyles.sectionTitle, { color: c.primaryDark }]}>{otherLabel}</Text>
-            <Text style={baseStyles.summaryText}>{data.other.value}</Text>
+            <Text style={baseStyles.summaryText}>
+              {renderBulletHtml(data.other.value, baseStyles.boldText)}
+            </Text>
           </View>
         );
       default:
@@ -390,7 +394,11 @@ export const CreativeCV = ({ data, colors }: { data: CVData; colors?: ColorPalet
               <Text style={[baseStyles.sectionTitle, { color: c.primaryDark }]}>
                 {customSec.title}
               </Text>
-              {customSec.content && <Text style={baseStyles.summaryText}>{customSec.content}</Text>}
+              {customSec.content && (
+                <Text style={baseStyles.summaryText}>
+                  {renderBulletHtml(customSec.content, baseStyles.boldText)}
+                </Text>
+              )}
               {customSec.bulletPoints && customSec.bulletPoints.length > 0 && (
                 <View style={{ marginTop: 4 }}>
                   {customSec.bulletPoints.map((bp, bidx) => (

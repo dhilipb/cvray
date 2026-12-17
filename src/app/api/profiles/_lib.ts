@@ -1,19 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getAuthSession } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { createRateLimiter } from "@/lib/rateLimit";
+import { getJob, getProfile } from "@/lib/store";
+import type { CVData, Profile, StoredProfile } from "@/lib/types";
 
-/* --------- Shared helpers for /api/profiles routes --------- */
-
-export async function getUserId(): Promise<string | null> {
-  const session = await getAuthSession();
-  return session?.user?.id ?? null;
-}
+/* --------- Shared Helpers for /api/profiles Routes --------- */
 
 export const jsonError = (error: string, status: number) =>
   NextResponse.json({ error }, { status });
-
-export const unauthorized = () => jsonError("Unauthorized", 401);
 
 // Logs the real error server-side; never leaks internals to the client.
 export function serverError(label: string, error: unknown) {
@@ -33,34 +27,50 @@ export async function parseBody<T extends z.ZodType>(
   }
   const result = schema.safeParse(raw);
   if (!result.success) {
-    const msg = result.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`);
-    return { error: jsonError(msg.join("; "), 400) };
+    const messages: string[] = [];
+    for (let i = 0; i < result.error.issues.length; i += 1) {
+      const issue = result.error.issues[i];
+      messages.push(`${issue.path.join(".") || "body"}: ${issue.message}`);
+    }
+    return { error: jsonError(messages.join("; "), 400) };
   }
   return { data: result.data };
 }
 
-export const findOwnedProfile = (userId: string, profileId: string) =>
-  prisma.userProfile.findFirst({ where: { id: profileId, userId } });
+/* --------- Store Lookups & Serialization --------- */
 
-export const findOwnedJob = (userId: string, profileId: string, jobId: string) =>
-  prisma.jobApplication.findFirst({
-    where: { id: jobId, userProfileId: profileId, userProfile: { userId } },
-  });
+export const findProfile = (profileId: string) => getProfile(profileId);
 
-/* --------- Rate limiting --------- */
+export const findJob = (profileId: string, jobId: string) => getJob(jobId, profileId);
 
-// shortcut: in-memory per-user limiter, resets on restart and is per-instance; move to Redis/DB if scaled horizontally
-const AI_RATE_LIMIT = 20;
-const AI_RATE_WINDOW_MS = 60 * 60 * 1000;
-const aiLog = new Map<string, number[]>();
-
-export function isAiRateLimited(userId: string): boolean {
-  const now = Date.now();
-  const recent = (aiLog.get(userId) ?? []).filter((t) => now - t < AI_RATE_WINDOW_MS);
-  const limited = recent.length >= AI_RATE_LIMIT;
-  if (!limited) recent.push(now);
-  aiLog.set(userId, recent);
-  return limited;
+export function toPublicProfile(profile: StoredProfile): Profile {
+  return {
+    id: profile.id,
+    name: profile.name,
+    description: profile.description,
+    email: profile.email,
+    parsedProfileJson: profile.parsedProfileJson,
+    createdAt: profile.createdAt,
+    updatedAt: profile.updatedAt,
+  };
 }
+
+export function createStarterCv(name: string, summary = ""): CVData {
+  return {
+    name: name.trim() || "New Profile",
+    title: "",
+    email: "",
+    phone: "",
+    summary,
+    skills: [],
+    experience: [],
+    education: [],
+    certifications: [],
+  };
+}
+
+/* --------- Rate Limiting --------- */
+
+export const isAiRateLimited = createRateLimiter(20, 60 * 60 * 1000);
 
 export * from "./_schemas";

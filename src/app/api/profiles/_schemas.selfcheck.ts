@@ -1,6 +1,11 @@
 // Run: npx tsx src/app/api/profiles/_schemas.selfcheck.ts
 import assert from "node:assert/strict";
-import { jobCreateSchema, jobUpdateSchema, profileUpdateSchema } from "./_schemas";
+import {
+  jobCreateSchema,
+  jobUpdateSchema,
+  profileCreateSchema,
+  profileUpdateSchema,
+} from "./_schemas";
 
 const cv = {
   name: "Jane",
@@ -15,8 +20,9 @@ const cv = {
   extraKey: 1,
 };
 
-// Create: required fields, http(s)-only URLs, empty URL -> null
-assert.equal(jobCreateSchema.safeParse({ company: "", role: "x" }).success, false);
+// Create: company/role optional (route derives from JD/URL), http(s)-only URLs, empty URL -> null
+assert.equal(jobCreateSchema.safeParse({ company: "", role: "x" }).success, true);
+assert.equal(jobCreateSchema.safeParse({ jobDescription: "Senior Engineer" }).success, true);
 assert.equal(
   jobCreateSchema.safeParse({ company: "a", role: "b", url: "javascript:alert(1)" }).success,
   false,
@@ -38,7 +44,16 @@ const ok = jobUpdateSchema.parse({ tweakedCvJson: JSON.stringify(cv) });
 assert.equal(JSON.parse(ok.tweakedCvJson!).extraKey, 1);
 assert.equal(jobUpdateSchema.parse({ tweakedCvJson: null }).tweakedCvJson, null);
 
-// Profile update
+// Profile create & update
+assert.equal(profileCreateSchema.safeParse({ name: "" }).success, false);
+assert.equal(
+  profileCreateSchema.safeParse({ name: "Base CV", parsedProfileJson: cv }).success,
+  true,
+);
+assert.equal(
+  profileCreateSchema.safeParse({ name: "Base CV", parsedProfileJson: JSON.stringify(cv) }).success,
+  true,
+);
 assert.equal(profileUpdateSchema.safeParse({ parsedProfileJson: { name: 1 } }).success, false);
 assert.equal(profileUpdateSchema.safeParse({ name: "P", parsedProfileJson: cv }).success, true);
 

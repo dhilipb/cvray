@@ -1,28 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { nullIfNotFound, prisma } from "@/lib/prisma";
-import {
-  getUserId,
-  jobUpdateSchema,
-  jsonError,
-  parseBody,
-  serverError,
-  unauthorized,
-} from "../../../_lib";
+import { deleteJob, getJobWithProfile, updateJob } from "@/lib/store";
+import { jobUpdateSchema, jsonError, parseBody, serverError } from "../../../_lib";
+
+/* --------- Types --------- */
 
 type Params = { params: Promise<{ profileId: string; jobId: string }> };
+
+/* --------- Get Job Application --------- */
 
 export async function GET(_req: NextRequest, { params }: Params) {
   try {
     const { profileId, jobId } = await params;
-    const userId = await getUserId();
-    if (!userId) return unauthorized();
-
-    // Verify ownership of the profile and job
-    const job = await prisma.jobApplication.findFirst({
-      where: { id: jobId, userProfileId: profileId, userProfile: { userId } },
-      include: { userProfile: { select: { parsedProfileJson: true } } },
-    });
-
+    const job = await getJobWithProfile(jobId, profileId);
     if (!job) return jsonError("Job application not found", 404);
 
     return NextResponse.json({ success: true, job });
@@ -31,23 +20,15 @@ export async function GET(_req: NextRequest, { params }: Params) {
   }
 }
 
+/* --------- Update Job Application --------- */
+
 export async function PUT(req: NextRequest, { params }: Params) {
   try {
     const { profileId, jobId } = await params;
-    const userId = await getUserId();
-    if (!userId) return unauthorized();
-
-    // Only whitelisted fields pass the schema, so userProfileId/id can't be reassigned.
     const parsed = await parseBody(req, jobUpdateSchema);
     if ("error" in parsed) return parsed.error;
 
-    // Ownership folded into the write: one round-trip, no check-then-act race
-    const job = await prisma.jobApplication
-      .update({
-        where: { id: jobId, userProfileId: profileId, userProfile: { userId } },
-        data: parsed.data,
-      })
-      .catch(nullIfNotFound);
+    const job = await updateJob(jobId, parsed.data, profileId);
     if (!job) return jsonError("Job application not found", 404);
 
     return NextResponse.json({ success: true, job });
@@ -58,16 +39,13 @@ export async function PUT(req: NextRequest, { params }: Params) {
 
 export { PUT as PATCH };
 
+/* --------- Delete Job Application --------- */
+
 export async function DELETE(_req: NextRequest, { params }: Params) {
   try {
     const { profileId, jobId } = await params;
-    const userId = await getUserId();
-    if (!userId) return unauthorized();
-
-    const { count } = await prisma.jobApplication.deleteMany({
-      where: { id: jobId, userProfileId: profileId, userProfile: { userId } },
-    });
-    if (!count) return jsonError("Job application not found", 404);
+    const deleted = await deleteJob(jobId, profileId);
+    if (!deleted) return jsonError("Job application not found", 404);
 
     return NextResponse.json({ success: true });
   } catch (error: unknown) {

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
 import {
   Dialog,
   DialogTitle,
@@ -31,6 +31,9 @@ export function ConfirmDialog({
   onConfirm,
   onClose,
 }: ConfirmDialogProps) {
+  // Keep showing the last message while the dialog fades out after callers clear it
+  const shown = useRef(message);
+  if (open) shown.current = message;
   return (
     <Dialog
       open={open}
@@ -43,7 +46,7 @@ export function ConfirmDialog({
         {title}
       </DialogTitle>
       <DialogContent>
-        <DialogContentText component="div">{message}</DialogContentText>
+        <DialogContentText component="div">{shown.current}</DialogContentText>
       </DialogContent>
       <DialogActions sx={{ p: 2 }}>
         <Button onClick={onClose} disabled={loading} sx={{ color: "text.secondary" }}>

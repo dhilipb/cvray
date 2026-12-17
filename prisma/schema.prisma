@@ -71,6 +71,8 @@ model UserProfile {
   userId            String
   JobApplications   JobApplication[]
   user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
 }
 
 model JobApplication {
@@ -86,4 +88,6 @@ model JobApplication {
   updatedAt      DateTime    @default(now()) @updatedAt
   userProfileId  String
   userProfile    UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+
+  @@index([userProfileId, appliedAt])
 }

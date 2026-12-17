@@ -38,3 +38,12 @@ yarn-error.log*
 next-env.d.ts
 
 /src/generated/prisma
+/data/.context.json
+/data/settings.json
+/data/profiles/
+/data/jobs/
+/data/uploads/
+/data/**/*.tmp
+__pycache__/
+*.pyc
+

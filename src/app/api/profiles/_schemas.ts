@@ -58,6 +58,12 @@ export const jobUpdateSchema = z
   })
   .partial();
 
+export const profileCreateSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  description: z.string().max(5000).nullable().optional(),
+  parsedProfileJson: z.union([cvObject, cvJsonString]).optional(),
+});
+
 export const profileUpdateSchema = z
   .object({
     name: z.string().trim().min(1).max(200),

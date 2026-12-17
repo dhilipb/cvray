@@ -315,7 +315,9 @@ export const ProfessionalCV = ({ data, colors }: { data: CVData; colors?: ColorP
               {summaryLabel}
             </Text>
             <View style={[baseStyles.summaryContainer, { borderLeftColor: c.primary }]}>
-              <Text style={baseStyles.summaryText}>{data.summary}</Text>
+              <Text style={baseStyles.summaryText}>
+                {renderBulletHtml(data.summary, baseStyles.boldText)}
+              </Text>
             </View>
           </View>
         );
@@ -450,7 +452,9 @@ export const ProfessionalCV = ({ data, colors }: { data: CVData; colors?: ColorP
               {otherLabel}
             </Text>
             <View style={[baseStyles.otherSection, { borderLeftColor: c.primary }]}>
-              <Text style={baseStyles.summaryText}>{data.other.value}</Text>
+              <Text style={baseStyles.summaryText}>
+                {renderBulletHtml(data.other.value, baseStyles.boldText)}
+              </Text>
             </View>
           </View>
         );
@@ -470,7 +474,9 @@ export const ProfessionalCV = ({ data, colors }: { data: CVData; colors?: ColorP
               </Text>
               <View style={[baseStyles.summaryContainer, { borderLeftColor: c.primary }]}>
                 {customSec.content && (
-                  <Text style={baseStyles.summaryText}>{customSec.content}</Text>
+                  <Text style={baseStyles.summaryText}>
+                    {renderBulletHtml(customSec.content, baseStyles.boldText)}
+                  </Text>
                 )}
                 {customSec.bulletPoints && customSec.bulletPoints.length > 0 && (
                   <View style={{ marginTop: 4 }}>

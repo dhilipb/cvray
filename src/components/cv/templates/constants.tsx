@@ -22,16 +22,23 @@ export { DEFAULT_SECTIONS_ORDER, getOrderedSectionIds } from "@/lib/cv/sections"
 /* --------- Shared Utilities --------- */
 
 /**
- * Renders text with bold parts (wrapped in **) as Bold Text components
+ * Renders inline markdown: **bold** and *italic* become styled Text components
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const renderBulletHtml = (text: string, boldStyle: any) => {
-  const parts = (text || "").split(/(\*\*.*?\*\*)/g);
+  const parts = (text || "").split(/(\*\*.+?\*\*|\*[^*\s][^*]*\*)/g);
   return parts.map((part, index) => {
-    if (part.startsWith("**") && part.endsWith("**")) {
+    if (part.length > 4 && part.startsWith("**") && part.endsWith("**")) {
       return (
         <Text key={index} style={boldStyle}>
           {part.substring(2, part.length - 2)}
+        </Text>
+      );
+    }
+    if (part.length > 2 && part.startsWith("*") && part.endsWith("*")) {
+      return (
+        <Text key={index} style={{ fontStyle: "italic" }}>
+          {part.substring(1, part.length - 1)}
         </Text>
       );
     }

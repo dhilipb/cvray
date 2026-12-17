@@ -1,18 +1,18 @@
 "use client";
 
 import React from "react";
-import { SessionProvider } from "next-auth/react";
 import { AppRouterCacheProvider } from "@mui/material-nextjs/v15-appRouter";
-import ThemeRegistry from "@/components/ThemeRegistry";
+import { ThemeRegistry } from "@/components/ThemeRegistry";
+import { TerminalProvider } from "@/components/terminal/TerminalContext";
 
 /* --------- Component --------- */
 
-export const Providers = ({ children }: { children: React.ReactNode }) => {
+export function Providers({ children }: { children: React.ReactNode }) {
   return (
-    <SessionProvider>
-      <AppRouterCacheProvider>
-        <ThemeRegistry>{children}</ThemeRegistry>
-      </AppRouterCacheProvider>
-    </SessionProvider>
+    <AppRouterCacheProvider>
+      <ThemeRegistry>
+        <TerminalProvider>{children}</TerminalProvider>
+      </ThemeRegistry>
+    </AppRouterCacheProvider>
   );
-};
+}

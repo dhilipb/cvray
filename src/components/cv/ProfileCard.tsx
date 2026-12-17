@@ -1,87 +1,52 @@
 "use client";
 
 import React, { useMemo } from "react";
-import {
-  Card,
-  CardActionArea,
-  CardActions,
-  Box,
-  Typography,
-  Chip,
-  Button,
-  Divider,
-  IconButton,
-  Tooltip,
-} from "@mui/material";
-import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
-import EditIcon from "@mui/icons-material/Edit";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
-import WorkOutlineIcon from "@mui/icons-material/WorkOutlined";
-import { Profile, CVData } from "@/lib/types";
+import { Card, CardActionArea, Box, Typography, Chip, Divider, Tooltip } from "@mui/material";
+import { TOKENS } from "@/theme";
 import { relativeTime } from "./jobUtils";
+import { ProfileCardActions } from "./ProfileCardActions";
+import {
+  extractTopSkills,
+  getProfileInitials,
+  parseProfileCv,
+  type ProfileWithCount,
+} from "./profileCardUtils";
 
-/* --------- Interface & Props --------- */
-export type ProfileWithCount = Profile & { _count?: { JobApplications: number } };
+export type { ProfileWithCount };
+
+/* --------- Types --------- */
 
 interface ProfileCardProps {
   profile: ProfileWithCount;
   onClick: (id: string) => void;
   onEdit: (id: string) => void;
   onDelete: (profile: ProfileWithCount) => void;
+  onNewJob?: (profile: ProfileWithCount) => void;
 }
 
 /* --------- ProfileCard Component --------- */
-export function ProfileCard({ profile, onClick, onEdit, onDelete }: ProfileCardProps) {
-  const jobCount = profile._count?.JobApplications ?? 0;
-  // Parse once per JSON change, not on every render (the CV JSON can be large)
-  const cvData = useMemo((): Partial<CVData> => {
-    try {
-      return JSON.parse(profile.parsedProfileJson || "{}") ?? {};
-    } catch {
-      return {};
-    }
-  }, [profile.parsedProfileJson]);
-  const role = cvData.title || "Professional Profile";
-  const parts = profile.name.trim().split(/\s+/);
-  const initials =
-    parts.length === 0 || !parts[0]
-      ? "P"
-      : parts.length === 1
-        ? parts[0].slice(0, 2).toUpperCase()
-        : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 
-  /* --------- Extract Skills --------- */
-  const topSkills: string[] = [];
-  if (Array.isArray(cvData.skills)) {
-    for (const cat of cvData.skills) {
-      if (typeof cat?.items === "string") {
-        const items = cat.items.split(/, |,/g).filter(Boolean);
-        for (const item of items) {
-          if (topSkills.length < 4) {
-            topSkills.push(item.trim());
-          }
-        }
-      }
-    }
-  }
+export function ProfileCard({ profile, onClick, onEdit, onDelete, onNewJob }: ProfileCardProps) {
+  const jobCount = profile._count?.JobApplications ?? 0;
+  const cvData = useMemo(
+    () => parseProfileCv(profile.parsedProfileJson),
+    [profile.parsedProfileJson],
+  );
+  const topSkills = useMemo(() => extractTopSkills(cvData), [cvData]);
+  const role = cvData.title || "Base CV";
+  const initials = getProfileInitials(profile.name);
 
   return (
     <Card
       sx={{
-        bgcolor: "background.paper",
-        border: "1px solid rgba(255, 255, 255, 0.08)",
+        bgcolor: TOKENS.surface1,
+        border: `1px solid ${TOKENS.border}`,
         borderRadius: 2,
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        position: "relative",
-        overflow: "hidden",
         transition: "border-color 0.15s",
-        "&:hover": {
-          borderColor: "primary.main",
-          "& .arrow-icon": { color: "#10b981" },
-        },
+        "&:hover": { borderColor: TOKENS.borderHover },
       }}
     >
       <CardActionArea
@@ -93,223 +58,96 @@ export function ProfileCard({ profile, onClick, onEdit, onDelete }: ProfileCardP
           display: "flex",
           flexDirection: "column",
           alignItems: "flex-start",
-          justifyContent: "flex-start",
-          "&:hover": {
-            bgcolor: "transparent",
-          },
-          "& .MuiCardActionArea-focusHighlight": {
-            bgcolor: "transparent",
-          },
-          // The focus highlight is hidden above, so keyboard users need an outline
-          "&.Mui-focusVisible": {
-            outline: "2px solid",
-            outlineColor: "primary.main",
-            outlineOffset: -2,
-          },
+          "&:hover, & .MuiCardActionArea-focusHighlight": { bgcolor: "transparent" },
+          "&.Mui-focusVisible": { outline: `2px solid ${TOKENS.accent}`, outlineOffset: -2 },
         }}
       >
-        {/* Header */}
-        <Box sx={{ display: "flex", alignItems: "flex-start", width: "100%", mb: 1.5 }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, width: "100%", mb: 1.25 }}>
           <Box
-            className="avatar-container"
             sx={{
-              width: 52,
-              height: 52,
-              borderRadius: "50%",
-              bgcolor: "rgba(16, 185, 129, 0.12)",
-              border: "2px solid rgba(16, 185, 129, 0.3)",
-              color: "#10b981",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontWeight: 800,
-              fontSize: "1.2rem",
+              width: 38,
+              height: 38,
+              borderRadius: 1.5,
+              bgcolor: TOKENS.surface2,
+              border: `1px solid ${TOKENS.border}`,
+              color: TOKENS.accent,
+              display: "grid",
+              placeItems: "center",
+              fontWeight: 700,
+              fontSize: "0.875rem",
               fontFamily: '"Outfit", sans-serif',
-              mr: 2,
               flexShrink: 0,
-              transition: "transform 0.15s",
             }}
           >
             {initials}
           </Box>
-
           <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-            <Box
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 1,
-              }}
+            <Typography
+              variant="subtitle1"
+              noWrap
+              sx={{ fontWeight: 700, color: TOKENS.inkPrimary, lineHeight: 1.25 }}
             >
-              <Typography
-                variant="h6"
-                sx={{
-                  fontWeight: 700,
-                  fontFamily: '"Outfit", sans-serif',
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                  color: "#ffffff",
-                  fontSize: "1.15rem",
-                }}
-              >
-                {profile.name}
-              </Typography>
-              <ArrowForwardIcon
-                className="arrow-icon"
-                sx={{
-                  fontSize: 18,
-                  color: "rgba(255, 255, 255, 0.3)",
-                  transition: "transform 0.15s",
-                  flexShrink: 0,
-                  mr: 0.5,
-                }}
-              />
-            </Box>
-            <Chip
-              label={role}
-              size="small"
-              sx={{
-                mt: 0.75,
-                bgcolor: "rgba(16, 185, 129, 0.06)",
-                color: "#10b981",
-                border: "1px solid rgba(16, 185, 129, 0.15)",
-                fontWeight: 600,
-                fontSize: "0.75rem",
-                borderRadius: 1.5,
-              }}
-            />
+              {profile.name}
+            </Typography>
+            <Typography variant="caption" noWrap sx={{ color: TOKENS.accent, fontWeight: 600 }}>
+              {role}
+            </Typography>
           </Box>
+          <Tooltip title={`Updated ${new Date(profile.updatedAt).toLocaleString()}`}>
+            <Typography variant="caption" sx={{ color: TOKENS.inkMuted, flexShrink: 0 }}>
+              {relativeTime(profile.updatedAt)}
+            </Typography>
+          </Tooltip>
         </Box>
 
         {profile.description && (
           <Typography
             variant="body2"
-            color="text.secondary"
             sx={{
-              mb: 3,
+              color: TOKENS.inkSecondary,
+              mb: 1.25,
               display: "-webkit-box",
               WebkitLineClamp: 2,
               WebkitBoxOrient: "vertical",
               overflow: "hidden",
-              minHeight: 40,
-              fontSize: "0.875rem",
-              lineHeight: 1.5,
+              fontSize: "0.8125rem",
+              lineHeight: 1.45,
             }}
           >
             {profile.description}
           </Typography>
         )}
 
-        {/* Skills Preview */}
         {topSkills.length > 0 && (
-          <Box sx={{ width: "100%", mt: "auto" }}>
-            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
-              {topSkills.map((skill, index) => (
-                <Chip
-                  key={index}
-                  label={skill}
-                  size="small"
-                  sx={{
-                    bgcolor: "rgba(255, 255, 255, 0.03)",
-                    color: "rgba(255, 255, 255, 0.5)",
-                    fontSize: "0.7rem",
-                    height: 22,
-                    border: "1px solid rgba(255, 255, 255, 0.05)",
-                    borderRadius: 1.5,
-                    px: 0.5,
-                  }}
-                />
-              ))}
-            </Box>
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, mt: "auto", width: "100%" }}>
+            {topSkills.map((skill, idx) => (
+              <Chip
+                key={`${skill}-${idx}`}
+                label={skill}
+                size="small"
+                sx={{
+                  bgcolor: TOKENS.surface2,
+                  color: TOKENS.inkSecondary,
+                  border: `1px solid ${TOKENS.border}`,
+                  fontSize: "0.7rem",
+                  height: 22,
+                }}
+              />
+            ))}
           </Box>
         )}
       </CardActionArea>
 
-      <Divider sx={{ borderColor: "rgba(255, 255, 255, 0.05)" }} />
+      <Divider />
 
-      {/* Footer */}
-      <CardActions
-        sx={{
-          px: 3,
-          py: 2,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          bgcolor: "rgba(9, 9, 11, 0.15)",
-        }}
-      >
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            color: "text.secondary",
-            gap: 0.75,
-            minWidth: 0,
-          }}
-        >
-          <WorkOutlineIcon sx={{ fontSize: 13, color: "rgba(255, 255, 255, 0.3)" }} />
-          <Typography
-            variant="caption"
-            sx={{ fontSize: "0.7rem", color: "rgba(255, 255, 255, 0.55)" }}
-          >
-            {jobCount} {jobCount === 1 ? "job" : "jobs"}
-          </Typography>
-          <CalendarTodayIcon sx={{ fontSize: 12, color: "rgba(255, 255, 255, 0.3)", ml: 1 }} />
-          <Tooltip title={new Date(profile.updatedAt).toLocaleString()}>
-            <Typography
-              variant="caption"
-              noWrap
-              sx={{ fontSize: "0.7rem", color: "rgba(255, 255, 255, 0.45)" }}
-            >
-              {relativeTime(profile.updatedAt)}
-            </Typography>
-          </Tooltip>
-        </Box>
-
-        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexShrink: 0 }}>
-          <Tooltip title="Delete profile">
-            <IconButton
-              size="small"
-              aria-label={`Delete profile ${profile.name}`}
-              onClick={() => onDelete(profile)}
-              sx={{ color: "rgba(255,255,255,0.4)", "&:hover": { color: "error.main" } }}
-            >
-              <DeleteOutlineIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
-
-          <Button
-            size="small"
-            variant="outlined"
-            startIcon={<EditIcon sx={{ fontSize: 13 }} />}
-            onClick={(e) => {
-              e.stopPropagation();
-              onEdit(profile.id);
-            }}
-            sx={{
-              borderColor: "rgba(16, 185, 129, 0.25)",
-              color: "#10b981",
-              fontSize: "0.75rem",
-              fontWeight: 600,
-              px: 1.5,
-              py: 0.5,
-              borderRadius: 2,
-              minWidth: 0,
-              textTransform: "none",
-              transition: "all 0.3s ease",
-              "&:hover": {
-                borderColor: "#10b981",
-                bgcolor: "rgba(16, 185, 129, 0.05)",
-                boxShadow: "0 2px 8px rgba(16, 185, 129, 0.15)",
-              },
-            }}
-          >
-            Edit
-          </Button>
-        </Box>
-      </CardActions>
+      <ProfileCardActions
+        profile={profile}
+        jobCount={jobCount}
+        onClick={onClick}
+        onEdit={onEdit}
+        onDelete={onDelete}
+        onNewJob={onNewJob}
+      />
     </Card>
   );
 }

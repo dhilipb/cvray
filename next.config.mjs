@@ -10,7 +10,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data: https://fonts.gstatic.com",
-  `connect-src 'self' https://fonts.gstatic.com${isDev ? " ws:" : ""}`,
+  "connect-src 'self' ws: wss: https://fonts.gstatic.com",
   "frame-src 'self' blob:",
   "worker-src 'self' blob:",
   "object-src 'self' blob:",
