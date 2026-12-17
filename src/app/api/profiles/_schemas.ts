@@ -42,8 +42,11 @@ const jobFields = {
   notes: z.string().max(10_000).nullable().optional(),
 };
 
+// company/role optional on create: the route derives them from the description.
 export const jobCreateSchema = z.object({
   ...jobFields,
+  company: jobFields.company.or(z.literal("")).optional(),
+  role: jobFields.role.or(z.literal("")).optional(),
   status: jobFields.status.optional(),
 });
 

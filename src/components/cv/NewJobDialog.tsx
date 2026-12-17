@@ -94,7 +94,8 @@ export function NewJobDialog({ open, profileId, job, onClose }: NewJobDialogProp
   };
 
   const urlInvalid = !!form.url && !/^https?:\/\//i.test(form.url.trim());
-  const canSubmit = !saving && !!form.company.trim() && !!form.role.trim() && !urlInvalid;
+  const canSubmit =
+    !saving && (!isEdit || (!!form.company.trim() && !!form.role.trim())) && !urlInvalid;
   // Keep a legacy status (not in the pipeline) selectable so the field is not blank
   const statusOptions = (JOB_STATUSES as readonly string[]).includes(form.status)
     ? JOB_STATUSES
@@ -144,7 +145,7 @@ export function NewJobDialog({ open, profileId, job, onClose }: NewJobDialogProp
         id="job-dialog-title"
         sx={{ fontWeight: 700, fontFamily: '"Outfit", sans-serif' }}
       >
-        {isEdit ? "Edit Application" : "Track & Tailor New Application"}
+        {isEdit ? "Edit Application" : "New Application"}
       </DialogTitle>
 
       <DialogContent dividers sx={{ borderColor: "rgba(255,255,255,0.05)" }}>
@@ -158,8 +159,9 @@ export function NewJobDialog({ open, profileId, job, onClose }: NewJobDialogProp
             <Grid size={{ xs: 12, sm: 6 }}>
               <TextField
                 fullWidth
-                required
+                required={isEdit}
                 label="Company Name"
+                helperText={isEdit ? undefined : "Optional, filled from the description"}
                 value={form.company}
                 onChange={set("company")}
                 slotProps={{ htmlInput: { maxLength: 200 } }}
@@ -168,8 +170,9 @@ export function NewJobDialog({ open, profileId, job, onClose }: NewJobDialogProp
             <Grid size={{ xs: 12, sm: 6 }}>
               <TextField
                 fullWidth
-                required
+                required={isEdit}
                 label="Job Title"
+                helperText={isEdit ? undefined : "Optional, filled from the description"}
                 value={form.role}
                 onChange={set("role")}
                 slotProps={{ htmlInput: { maxLength: 200 } }}

@@ -12,6 +12,15 @@ import {
   serverError,
   unauthorized,
 } from "../../_lib";
+import { extractCompanyRole } from "../../_extract";
+
+function urlHost(url?: string | null) {
+  try {
+    return url ? new URL(url).hostname.replace(/^www\./, "") : null;
+  } catch {
+    return null;
+  }
+}
 
 export async function GET(
   _req: NextRequest,
@@ -73,7 +82,21 @@ export async function POST(
 
     const parsed = await parseBody(req, jobCreateSchema);
     if ("error" in parsed) return parsed.error;
-    const { company, role, jobDescription, url, status, notes } = parsed.data;
+    const { jobDescription, url, status, notes } = parsed.data;
+    let company = parsed.data.company ?? "";
+    let role = parsed.data.role ?? "";
+
+    if ((!company || !role) && jobDescription?.trim() && !isAiRateLimited(userId)) {
+      try {
+        const found = await extractCompanyRole(jobDescription);
+        company ||= found.company;
+        role ||= found.role;
+      } catch (e) {
+        console.error("Extract Company/Role Error:", e);
+      }
+    }
+    if (!company) company = urlHost(url) ?? "Unknown company";
+    if (!role) role = "Untitled role";
 
     let tweakedCvJson = undefined;
 
