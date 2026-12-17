@@ -5,6 +5,7 @@ import { Box, Tab, Tabs } from "@mui/material";
 import DescriptionIcon from "@mui/icons-material/Description";
 import EditIcon from "@mui/icons-material/Edit";
 import EditNoteIcon from "@mui/icons-material/EditNote";
+import HistoryEduIcon from "@mui/icons-material/HistoryEdu";
 import InsightsIcon from "@mui/icons-material/Insights";
 import WorkIcon from "@mui/icons-material/Work";
 import { TOKENS } from "@/theme";
@@ -38,7 +39,7 @@ export function CvTabsBar({ value, onChange }: CvTabsBarProps) {
         <Tab
           icon={<DescriptionIcon sx={{ fontSize: "1rem" }} />}
           iconPosition="start"
-          label="CV Preview"
+          label="Tailored CV"
         />
         <Tab
           icon={<EditIcon sx={{ fontSize: "1rem" }} />}
@@ -59,6 +60,11 @@ export function CvTabsBar({ value, onChange }: CvTabsBarProps) {
           icon={<WorkIcon sx={{ fontSize: "1rem" }} />}
           iconPosition="start"
           label="Job Details"
+        />
+        <Tab
+          icon={<HistoryEduIcon sx={{ fontSize: "1rem" }} />}
+          iconPosition="start"
+          label="Original CV"
         />
       </Tabs>
     </Box>

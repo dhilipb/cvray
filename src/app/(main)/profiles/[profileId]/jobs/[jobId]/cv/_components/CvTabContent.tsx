@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Box, CircularProgress } from "@mui/material";
+import { Alert, Box, CircularProgress } from "@mui/material";
 import dynamic from "next/dynamic";
 import { parseCv } from "@/lib/cv/mutations";
 import type { AtsResult } from "@/lib/cv/ats";
@@ -66,6 +66,7 @@ export function CvTabContent({
   onCommit,
   onJobUpdate,
 }: CvTabContentProps) {
+  const originalCv = parseCv(job.userProfile.parsedProfileJson);
   return (
     <Box
       sx={{
@@ -141,6 +142,15 @@ export function CvTabContent({
       {tabValue === 4 && (
         <JobDetailsTab job={job} profileId={profileId} jobId={jobId} onUpdate={onJobUpdate} />
       )}
+
+      {tabValue === 5 &&
+        (originalCv ? (
+          <PdfPreview kind="cv" data={originalCv} />
+        ) : (
+          <Alert severity="info" sx={{ m: 2, alignSelf: "flex-start" }}>
+            No Base CV found for this profile.
+          </Alert>
+        ))}
     </Box>
   );
 }
