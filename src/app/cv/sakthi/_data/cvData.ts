@@ -8,37 +8,16 @@ export const cvData: CVData = {
   location: "London, UK",
   linkedin: "linkedin.com/in/sakthiuk",
   summary:
-    "Senior <strong>Software Quality Assurance</strong> professional with over <strong>9 years</strong> of expertise in driving <strong>product quality, delivery speed, and operational excellence</strong> across complex enterprise environments. Specialized in <strong>Early Involvement</strong> strategies, <strong>risk-based testing</strong>, and <strong>cross-functional leadership</strong> within high-stakes sectors like Insurance, Banking, and Retail. Proven track record of <strong>coordinating cross-functional teams</strong>, defining <strong>long-term QA strategies</strong>, and ensuring high-performance <strong>user experiences</strong> across web, mobile, and legacy systems.",
+    "Senior <strong>Software Quality Assurance</strong> professional with <strong>9+ years</strong> of experience ensuring quality delivery across complex applications. Expert in <strong>functional, API, cross-browser, mobile, and UAT testing</strong>, with a strong focus on <strong>test strategy, traceability, and release excellence</strong> in Agile environments.",
   skills: [
-    {
-      name: "Leadership",
-      items:
-        "Quality Point of Contact, QA Strategy Definition, Cross-Functional Leadership, Risk Management",
-    },
-    {
-      name: "Management",
-      items: "Azure DevOps (ADO), JIRA, HP ALM, Zephyr, Confluence, Agile/Scrum, Kanban",
-    },
+    { name: "Management", items: "Azure DevOps (ADO), HP ALM, Zephyr, JIRA, Confluence" },
     {
       name: "Technical",
-      items:
-        "Postman (API), SQL (Querying & Data Manipulation), Kibana (Log Analysis), Selenium, GitHub, Java",
+      items: "Postman (API), Kibana (Log Analysis), SQL, Selenium (Java), GitHub",
     },
-    {
-      name: "Systems",
-      items:
-        "Microsoft Dynamics 365 F&O, Guidewire (Policy/Claim/Billing), IBM iSeries, Legacy Mainframe",
-    },
-    {
-      name: "Testing Expertise",
-      items:
-        "UAT Strategy, E2E Testing, API Validation, Mobile (iOS/Android), Cross-Browser, Regression, UX Testing",
-    },
-    {
-      name: "Methodologies",
-      items:
-        "Early Quality Involvement, Shift-Left Strategy, Continuous Improvement, Release Management",
-    },
+    { name: "Systems", items: "Guidewire (Policy/Claim/Billing), IBM iSeries, Mainframe" },
+    { name: "Testing", items: "E2E, UAT, API, Mobile (iOS/Android), Cross-Browser, Regression" },
+    { name: "Methodologies", items: "Agile/Scrum, Release Management, QA Coordination" },
   ],
   experience: [
     {
@@ -47,13 +26,13 @@ export const cvData: CVData = {
       client: "The White Company",
       dates: "March 2025 - Present",
       bulletPoints: [
-        "Drive <strong>measurable improvements in quality and velocity</strong> for major retail releases, acting as the primary <strong>Quality Point of Contact</strong> for multi-disciplinary squads.",
-        "Define and execute <strong>end-to-end testing strategies</strong> for critical business journeys, ensuring 100% alignment between technical delivery and user expectations.",
-        "Advocate for <strong>Early Involvement</strong> by collaborating with Engineering, Product, and Design teams during the <strong>discovery and refinement phases</strong> to identify risks early.",
-        "Coordinate <strong>API validation</strong> efforts using <strong>Postman</strong> and troubleshoot complex production issues by performing deep-dive log analysis in <strong>Kibana</strong>.",
-        "Optimize <strong>requirement traceability</strong> within Azure DevOps, ensuring comprehensive coverage from initial user stories to final deployment.",
-        "Executed comprehensive <strong>functional and regression testing</strong> within the <strong>D365 Finance & Operations (FinOps)</strong> ecosystem, ensuring seamless integration between core financial modules and third-party applications.",
-        "Facilitate <strong>sprint ceremonies</strong> and provide critical <strong>risk assessments</strong> to stakeholders, influencing go/no-go decisions based on empirical quality data.",
+        "Delivered high-quality testing across multiple major releases, contributing to stable deployments and significantly reduced post-release defects.",
+        "Owned validation of critical business journeys, ensuring alignment with business requirements and user expectations.",
+        "Designed and maintained clear, structured test cases covering functional, negative, boundary, and exception scenarios.",
+        "Conducted <strong>API testing using Postman</strong> and analyzed logs using <strong>Kibana</strong> to validate backend processing and troubleshoot issues.",
+        "Maintained requirement traceability to ensure complete coverage from requirements through test execution and regression.",
+        "Collaborated closely with Business Analysts, Product Owners, and development teams to clarify scope, risks, and acceptance criteria early.",
+        "Actively contributed to sprint ceremonies, refinement sessions, and demos, providing risk assessments and testing insights.",
       ],
     },
     {
@@ -62,10 +41,11 @@ export const cvData: CVData = {
       client: "AGS Insurance",
       dates: "January 2023 - September 2023",
       bulletPoints: [
-        "Orchestrated the <strong>system testing</strong> of motor claims products on <strong>IBM iServer</strong>, successfully identifying and resolving high-severity defects prior to launch.",
-        "Developed <strong>complex SQL scripts</strong> to modify test data and simulate diverse insurance scenarios, significantly improving the depth of regression testing.",
-        "Authored and maintained comprehensive <strong>test plans and cases</strong> in <strong>Azure DevOps</strong>, establishing a standardized QA process for the e-Claims team.",
-        "Partnered with developers to resolve <strong>Total Loss</strong> product issues, ensuring seamless processing of critical insurance transactions.",
+        "Created comprehensive test plans and meticulously designed test cases utilizing <strong>Azure DevOps</strong>, ensuring systematic and thorough test coverage.",
+        "Conducted rigorous system testing of insurance motor claims products on the <strong>IBM iServer</strong>, effectively identifying and reporting defects to enhance product quality.",
+        "Skillfully used <strong>SQL</strong> to modify and manipulate test data, enhancing the accuracy and relevance of testing scenarios.",
+        "Played a pivotal role in the e-Claims team, specializing in total loss products, ensuring the seamless functionality of critical insurance processes.",
+        "Successfully performed regression testing to validate product enhancements and changes, maintaining a high level of reliability throughout iterative development cycles.",
       ],
     },
     {
@@ -74,10 +54,10 @@ export const cvData: CVData = {
       client: "NatWest Bank",
       dates: "July 2022 - December 2022",
       bulletPoints: [
-        "Strategized <strong>User Acceptance Testing (UAT)</strong> for web-based banking applications, focusing on high-volume financial workflows and compliance.",
-        "Collaborated with <strong>Product Owners</strong> to define acceptance criteria and secure final sign-off for feature releases.",
-        "Documented and tracked system defects, providing detailed reproduction steps to facilitate rapid resolution by development teams.",
-        "Ensured all financial standards and accessibility requirements were met through rigorous <strong>usability testing</strong>.",
+        "Analyzed business requirements and prepared detailed test plans and test cases for <strong>UAT</strong>.",
+        "Executed test cases in the Banking web application and reviewed results to ensure compliance with financial standards.",
+        "Demonstrated tested features to Product Owners and supported sign-off activities, ensuring feature readiness for production.",
+        "Ensured system defects were adequately reported, documented, tracked, fixed, and retested.",
       ],
     },
     {
@@ -86,47 +66,57 @@ export const cvData: CVData = {
       client: "Canada Life",
       dates: "December 2021 - February 2022",
       bulletPoints: [
-        "Executed <strong>quality gate</strong> processes for digital change releases, ensuring all technical and business criteria were met before production deployment.",
-        "Coordinated <strong>Schedule of Events (SoE)</strong> and backout strategies, minimizing downtime and risk during critical maintenance windows.",
-        "Led post-release reviews and contributed to the <strong>continuous improvement</strong> of the release management framework.",
+        "Supported technical release management of digital change for safe and effective delivery.",
+        "Collated scheduling requirements and build plans / Schedules of Events, including relevant backout strategies for each assigned release.",
+        "Operated <strong>quality gate</strong> processes and escalated release risks and non-compliance issues.",
+        "Contributed to continuous improvement of release management frameworks.",
       ],
     },
     {
-      role: "QA Onsite Coordinator",
+      role: "QA Engineer and Coordinator",
       company: "Expleo Group - Belgium",
       client: "P&V Insurance Belgium",
       dates: "September 2015 - June 2021",
       bulletPoints: [
-        "<strong>Coordinated and directed</strong> an offshore team of 5, managing end-to-end testing activities for large-scale mobility and commercial insurance projects.",
-        "Expertly performed deep-dive testing for <strong>Guidewire Policy, Claim, and Billing Centers</strong>, ensuring the integrity of core insurance processes.",
-        "Utilized <strong>Selenium</strong> for robust regression automation and <strong>Zephyr</strong> for test case management and execution tracking.",
-        "Debugged complex functional issues by reviewing <strong>Kibana logs</strong> and configuration files, leading to a 20% reduction in average defect resolution time.",
-        "Managed the <strong>Requirement Traceability Matrix (RTM)</strong> across JIRA and HP ALM, ensuring no requirement was left unvalidated.",
-        "Specialized in <strong>multi-device mobile testing</strong> (iOS/Android/Windows), ensuring consistent user experiences for mobile insurance products.",
-        "Successfully prevented erroneous pricing charges by identifying root causes of calculation errors in the Guidewire billing module.",
+        "Promoted to QA Onsite Coordinator, <strong>directing an offshore team of 5</strong> to support multiple successful product releases across Mobility and Commercial projects.",
+        "Managed the <strong>Requirement Traceability Matrix (RTM)</strong> and defect prioritization for third-party insurance coverage using JIRA and HP ALM.",
+        "Performed deep-dive functional and integration testing for <strong>Guidewire Policy, Claim, and Billing Centers</strong>, resolving complex application issues.",
+        "Designed and maintained test scripts using <strong>Zephyr</strong> and automated test cases using <strong>Selenium</strong> with Eclipse IDE.",
+        "Debugged code and located root causes using <strong>Kibana</strong>, reviewing configuration files and logs to identify functional issues.",
+        "Developed functional checklists for each release and supported business users in executing test cases within the Guidewire environment.",
+        "Collaborated with Product Owners and BAs to maintain quality assurance thresholds based on best-practice processes.",
+        "Played a key role in Agile/Scrum teams, participating in sprint planning, stand-ups, and retrospectives while administering Kanban boards.",
+        "Partnered with DevOps and Infrastructure teams to clarify design specifications and resolve critical software defects.",
+        "Specialized in mobile testing across Windows, Android, and iOS devices for mobility-focused insurance products.",
+        "Accomplishment: Documented and resolved pricing issues which led to the prevention of erroneous charges.",
+        "Accomplishment: Collaborated with a cross-functional team of 23 in the successful development and delivery of PV Insurance.",
       ],
     },
     {
-      role: "QA Engineer",
+      role: "Software Quality Assurance Engineer",
       company: "Expleo Group - India",
       client: "Hiscox Insurance UK",
       dates: "June 2016 - April 2018",
       bulletPoints: [
-        "Designed and maintained <strong>Selenium automation scripts</strong> for legacy and web front-end applications, increasing testing efficiency by 40%.",
-        "Authored detailed <strong>test plans and procedures</strong> for IDIT insurance projects, ensuring alignment with complex UK business requirements.",
-        "Maintained a high testing velocity within <strong>2-week Agile sprints</strong>, delivering stable and production-ready feature enhancements.",
-        "Performed exhaustive <strong>usability and mobile testing</strong> across multiple devices to ensure a seamless customer journey.",
+        "Engineered and executed <strong>Selenium</strong> automation scripts for Legacy mainframe and front-end applications, improving regression testing efficiency.",
+        "Developed cohesive test plans and scripts for IDIT Insurance projects, ensuring alignment with complex business requirements.",
+        "Maintained high testing velocity in <strong>2-week Agile sprints</strong>, delivering production-ready corrections and feature enhancements.",
+        "Completed in-depth usability and mobile testing across Windows, Android, and iOS devices for UK-based insurance products.",
+        "Tracked, prioritized, and organized defects with JIRA and HP ALM, collaborating with developers to facilitate timely resolutions.",
+        "Authored accurate test documentation, scripts, and procedures for automated software maintenance.",
       ],
     },
     {
-      role: "QA Tester",
+      role: "Software Quality Assurance Tester",
       company: "Expleo Group - India",
       client: "Tesco Insurance UK",
       dates: "September 2015 - May 2016",
       bulletPoints: [
-        "Collaborated with customer service and development teams to investigate and debug in-house applications based on real-user feedback.",
-        "Utilized <strong>HP ALM (Quality Center)</strong> to report and monitor defect lifecycles, ensuring timely fixes for UAT and System issues.",
-        "Maintained a library of <strong>manual test cases</strong>, optimizing them for reuse across different product modules.",
+        "Collaborated with end-users and development teams to reproduce, investigate, and debug in-house applications.",
+        "Utilized <strong>Quality Center (HP ALM)</strong> to report, track, and monitor defects, including System and UAT issues.",
+        "Interacted with developers and customer service teams to clarify design specifications and address defect resolutions.",
+        "Created and executed automated software test plans and scripts to identify and document critical system issues.",
+        "Authored and maintained well-organized manual test cases for the entire testing team, ensuring efficient execution.",
       ],
     },
   ],
@@ -135,8 +125,7 @@ export const cvData: CVData = {
       degree: "B.E Electrical, Electronics & Communications Engineering",
       institution: "Anna University",
       location: "Chennai, India",
-      details:
-        "First Class Honors - Provides strong foundation for hardware and wearable technology products.",
+      details: "Graduated with First Class Honors",
     },
   ],
   certifications: [
