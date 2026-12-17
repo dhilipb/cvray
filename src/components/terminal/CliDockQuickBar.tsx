@@ -21,7 +21,7 @@ export interface CliDockQuickBarProps {
 /* --------- Helpers --------- */
 
 function getStatusColor(status: TerminalSessionStatus): string {
-  if (status === "connected") return DOCK_COLORS.emerald;
+  if (status === "connected") return DOCK_COLORS.accent;
   if (status === "connecting") return DOCK_COLORS.claude;
   return DOCK_COLORS.dimmed;
 }
@@ -58,11 +58,11 @@ export function CliDockQuickBar({
             whiteSpace: "nowrap",
             flexShrink: 0,
             bgcolor: DOCK_COLORS.elevated,
-            color: isEmphasis ? DOCK_COLORS.emerald : DOCK_COLORS.text,
-            borderColor: isEmphasis ? DOCK_COLORS.emerald : DOCK_COLORS.border,
+            color: isEmphasis ? DOCK_COLORS.accent : DOCK_COLORS.text,
+            borderColor: isEmphasis ? DOCK_COLORS.accent : DOCK_COLORS.border,
             "&:hover": {
               bgcolor: DOCK_COLORS.panel,
-              borderColor: isEmphasis ? DOCK_COLORS.emerald : DOCK_COLORS.hoverBorder,
+              borderColor: isEmphasis ? DOCK_COLORS.accent : DOCK_COLORS.hoverBorder,
             },
           }}
         >

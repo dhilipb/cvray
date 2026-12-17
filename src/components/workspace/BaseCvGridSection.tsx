@@ -1,9 +1,9 @@
 "use client";
 
 import React from "react";
-import { Box, Grid, Skeleton, Typography } from "@mui/material";
+import { Box, Grid, Skeleton } from "@mui/material";
 import { ProfileCard, type ProfileWithCount } from "@/components/cv/ProfileCard";
-import { TOKENS } from "@/theme";
+import { SectionTitle } from "@/components/layout/Page";
 import { BaseCvDropzone } from "./BaseCvDropzone";
 
 /* --------- Types --------- */
@@ -37,14 +37,12 @@ export function BaseCvGridSection({
 }: BaseCvGridSectionProps) {
   return (
     <Box>
-      <Typography variant="subtitle1" sx={{ fontWeight: 700, color: TOKENS.inkPrimary, mb: 1.25 }}>
-        Base CVs ({profiles.length})
-      </Typography>
+      <SectionTitle>Base CVs · {profiles.length}</SectionTitle>
       {loading ? (
-        <Grid container spacing={2}>
+        <Grid container spacing={1.5}>
           {[0, 1, 2].map((i) => (
             <Grid size={{ xs: 12, md: 6, lg: 4 }} key={i}>
-              <Skeleton variant="rounded" height={190} />
+              <Skeleton variant="rounded" height={150} />
             </Grid>
           ))}
         </Grid>
@@ -56,7 +54,7 @@ export function BaseCvGridSection({
           onLoadSample={onLoadSample}
         />
       ) : (
-        <Grid container spacing={2}>
+        <Grid container spacing={1.5}>
           {profiles.map((profile) => (
             <Grid size={{ xs: 12, md: 6, lg: 4 }} key={profile.id}>
               <ProfileCard

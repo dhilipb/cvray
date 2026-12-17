@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Container, Button, Box, Typography } from "@mui/material";
+import { Button, Box } from "@mui/material";
+import { PageContainer, PageHeader } from "@/components/layout/Page";
 import { CVData } from "@/lib/types";
 import CVWizard from "@/components/cv/CVWizard";
 import { parseCV } from "@/components/cv/wizard/utils";
@@ -155,28 +156,31 @@ export default function CVWizardPage() {
   };
 
   return (
-    <Container maxWidth="md" sx={{ py: 2, px: { xs: 2, sm: 3 } }}>
-      <Box sx={{ mb: 2, display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
-        <Typography variant="caption" color="text.secondary" sx={{ flexGrow: 1 }}>
-          Drafts are saved automatically in this browser.
-        </Typography>
-        <Button
-          variant="text"
-          size="small"
-          color="error"
-          onClick={() => {
-            if (window.confirm("Clear all fields and discard the saved draft?")) {
-              replaceData(INITIAL_DATA);
-            }
-          }}
-        >
-          Start Over
-        </Button>
-        <Button variant="outlined" size="small" onClick={() => replaceData(SAMPLE_DATA)}>
-          Load Sample Data
-        </Button>
+    <PageContainer>
+      <PageHeader
+        title="Quick CV"
+        subtitle="Drafts are saved automatically in this browser."
+        actions={
+          <>
+            <Button
+              color="error"
+              onClick={() => {
+                if (window.confirm("Clear all fields and discard the saved draft?")) {
+                  replaceData(INITIAL_DATA);
+                }
+              }}
+            >
+              Start over
+            </Button>
+            <Button variant="outlined" onClick={() => replaceData(SAMPLE_DATA)}>
+              Load sample data
+            </Button>
+          </>
+        }
+      />
+      <Box sx={{ maxWidth: 960 }}>
+        {cvData && <CVWizard key={version} initialData={cvData} onChange={saveDraft} />}
       </Box>
-      {cvData && <CVWizard key={version} initialData={cvData} onChange={saveDraft} />}
-    </Container>
+    </PageContainer>
   );
 }

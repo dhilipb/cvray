@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { Box, Typography, Button, Alert, Stack } from "@mui/material";
-import CloudUploadIcon from "@mui/icons-material/CloudUpload";
+import { Button, Alert } from "@mui/material";
+import CloudUploadOutlinedIcon from "@mui/icons-material/CloudUploadOutlined";
 import { useRouter } from "next/navigation";
 import { useTerminal } from "@/components/terminal/TerminalContext";
 import { useDataSync } from "@/lib/hooks/useDataSync";
@@ -12,7 +12,7 @@ import { NewJobDialog } from "@/components/cv/NewJobDialog";
 import { ConfirmDialog } from "@/components/cv/ConfirmDialog";
 import { Toast, type ToastState } from "@/components/cv/Toast";
 import { BaseCvGridSection } from "@/components/workspace/BaseCvGridSection";
-import { TOKENS } from "@/theme";
+import { PageContainer, PageHeader } from "@/components/layout/Page";
 
 /* --------- ProfilesPage Component --------- */
 
@@ -90,36 +90,23 @@ export default function ProfilesPage() {
   const jobCount = deletingProfile?._count?.JobApplications ?? 0;
 
   return (
-    <Box sx={{ maxWidth: 1180, mx: "auto", px: { xs: 2, sm: 3 }, py: 2.5 }}>
-      <Stack
-        direction={{ xs: "column", sm: "row" }}
-        spacing={1.5}
-        sx={{ justifyContent: "space-between", alignItems: { sm: "center" }, mb: 2.5 }}
-      >
-        <Box>
-          <Typography
-            variant="h5"
-            component="h1"
-            sx={{ fontWeight: 700, color: TOKENS.inkPrimary }}
+    <PageContainer>
+      <PageHeader
+        title="Base CVs"
+        subtitle="Pick a Base CV to manage its applications, or edit your foundational resume."
+        actions={
+          <Button
+            variant="contained"
+            startIcon={<CloudUploadOutlinedIcon />}
+            onClick={() => {
+              setPickedFile(null);
+              setCreateDialogOpen(true);
+            }}
           >
-            Base CVs
-          </Typography>
-          <Typography variant="body2" sx={{ color: TOKENS.inkSecondary }}>
-            Select a Base CV to manage its job applications or edit your foundational resume.
-          </Typography>
-        </Box>
-        <Button
-          size="small"
-          variant="contained"
-          startIcon={<CloudUploadIcon />}
-          onClick={() => {
-            setPickedFile(null);
-            setCreateDialogOpen(true);
-          }}
-        >
-          Upload Base CV
-        </Button>
-      </Stack>
+            Upload Base CV
+          </Button>
+        }
+      />
 
       {error && (
         <Alert
@@ -188,6 +175,6 @@ export default function ProfilesPage() {
       />
 
       <Toast toast={toast} onClose={() => setToast(null)} />
-    </Box>
+    </PageContainer>
   );
 }

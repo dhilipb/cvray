@@ -21,9 +21,9 @@ export const INITIAL_AGENT_STATUSES: Record<TerminalAgentId, TerminalSessionStat
 export const XTERM_THEME: ITheme = {
   background: DOCK_COLORS.terminal,
   foreground: "#E5E7EB",
-  cursor: DOCK_COLORS.emerald,
+  cursor: DOCK_COLORS.accent,
   cursorAccent: DOCK_COLORS.terminal,
-  selectionBackground: "#243B34",
+  selectionBackground: "#2E2A55",
   black: "#111318",
   red: "#EF4444",
   green: "#10B981",

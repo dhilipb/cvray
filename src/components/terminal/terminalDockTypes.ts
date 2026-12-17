@@ -1,4 +1,5 @@
 import type { ActiveContext, TerminalAgentId, TerminalAgentInfo } from "@/lib/types";
+import { TOKENS } from "@/theme";
 
 /* --------- Types --------- */
 
@@ -44,16 +45,17 @@ export type ServerTerminalMessage =
 /* --------- Flat Dark Palette --------- */
 
 export const DOCK_COLORS = {
-  canvas: "#0C0D10",
-  panel: "#13151A",
-  elevated: "#1A1D24",
-  terminal: "#0A0B0E",
-  border: "#242832",
-  hoverBorder: "#323846",
-  text: "#F3F4F6",
-  muted: "#9CA3AF",
-  dimmed: "#6B7280",
-  emerald: "#10B981",
+  canvas: TOKENS.canvas,
+  panel: TOKENS.surface1,
+  elevated: TOKENS.surface2,
+  terminal: "#040306",
+  border: TOKENS.border,
+  hoverBorder: TOKENS.borderHover,
+  text: TOKENS.inkPrimary,
+  muted: TOKENS.inkSecondary,
+  dimmed: TOKENS.inkMuted,
+  accent: TOKENS.accent,
+  shell: "#10B981",
   claude: "#D97706",
   gemini: "#3B82F6",
   agy: "#A855F7",
@@ -92,7 +94,7 @@ export const DEFAULT_TERMINAL_AGENTS: TerminalAgentInfo[] = [
     command: "zsh",
     available: true,
     path: null,
-    accent: DOCK_COLORS.emerald,
+    accent: DOCK_COLORS.shell,
   },
 ];
 

@@ -7,7 +7,7 @@ export default function OfflinePage() {
         padding: 32,
         textAlign: "center",
         fontFamily: "Inter, sans-serif",
-        color: "#fafafa",
+        color: "#ecedf3",
       }}
     >
       <h1>You&apos;re offline</h1>

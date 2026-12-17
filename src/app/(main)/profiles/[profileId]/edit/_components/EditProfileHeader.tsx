@@ -43,9 +43,10 @@ export function EditProfileHeader({
         alignItems: "center",
         justifyContent: "space-between",
         gap: 1.5,
-        px: 2,
-        py: 1,
-        bgcolor: TOKENS.surface1,
+        px: 1.5,
+        py: 0.5,
+        minHeight: 40,
+        bgcolor: TOKENS.canvas,
         borderBottom: `1px solid ${TOKENS.border}`,
         flexWrap: "wrap",
         flexShrink: 0,
@@ -60,7 +61,7 @@ export function EditProfileHeader({
         >
           <ArrowBackIcon fontSize="small" />
         </IconButton>
-        <Typography variant="subtitle1" component="h1" noWrap sx={{ fontWeight: 700 }}>
+        <Typography variant="subtitle2" component="h1" noWrap>
           Edit Base CV
           {profileName && (
             <Box component="span" sx={{ color: TOKENS.inkSecondary, fontWeight: 400 }}>
@@ -75,10 +76,9 @@ export function EditProfileHeader({
             label="Unsaved"
             sx={{
               height: 20,
-              fontSize: "0.7rem",
-              bgcolor: TOKENS.surface2,
-              color: "#F59E0B",
-              border: "1px solid #F59E0B",
+              fontSize: "0.68rem",
+              bgcolor: "rgba(251, 191, 36, 0.12)",
+              color: "#FBBF24",
             }}
           />
         )}
@@ -90,18 +90,9 @@ export function EditProfileHeader({
           size="small"
           value={view}
           onChange={(_, v) => v && onViewChange(v)}
-          sx={{
-            "& .MuiToggleButton-root": {
-              py: 0.375,
-              px: 1.25,
-              fontSize: "0.75rem",
-              textTransform: "none",
-              borderColor: TOKENS.border,
-            },
-          }}
         >
           <ToggleButton value="preview">Preview</ToggleButton>
-          <ToggleButton value="edit">Edit Form</ToggleButton>
+          <ToggleButton value="edit">Edit form</ToggleButton>
         </ToggleButtonGroup>
 
         <Button

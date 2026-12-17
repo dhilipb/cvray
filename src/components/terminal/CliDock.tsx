@@ -152,8 +152,8 @@ export function CliDock() {
             width: 4,
             cursor: "col-resize",
             zIndex: 10,
-            bgcolor: dragging ? DOCK_COLORS.emerald : "transparent",
-            "&:hover": { bgcolor: DOCK_COLORS.emerald },
+            bgcolor: dragging ? DOCK_COLORS.accent : "transparent",
+            "&:hover": { bgcolor: DOCK_COLORS.accent },
           }}
         />
         <CliDockHeader

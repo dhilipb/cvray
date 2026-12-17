@@ -54,7 +54,7 @@ export function ProfileCard({ profile, onClick, onEdit, onDelete, onNewJob }: Pr
         aria-label={`Open applications for ${profile.name}`}
         sx={{
           flexGrow: 1,
-          p: 2,
+          p: 1.5,
           display: "flex",
           flexDirection: "column",
           alignItems: "flex-start",
@@ -62,20 +62,18 @@ export function ProfileCard({ profile, onClick, onEdit, onDelete, onNewJob }: Pr
           "&.Mui-focusVisible": { outline: `2px solid ${TOKENS.accent}`, outlineOffset: -2 },
         }}
       >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, width: "100%", mb: 1.25 }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, width: "100%", mb: 1 }}>
           <Box
             sx={{
-              width: 38,
-              height: 38,
-              borderRadius: 1.5,
-              bgcolor: TOKENS.surface2,
-              border: `1px solid ${TOKENS.border}`,
+              width: 28,
+              height: 28,
+              borderRadius: 1,
+              bgcolor: TOKENS.accentSoft,
               color: TOKENS.accent,
               display: "grid",
               placeItems: "center",
               fontWeight: 700,
-              fontSize: "0.875rem",
-              fontFamily: '"Outfit", sans-serif',
+              fontSize: "0.72rem",
               flexShrink: 0,
             }}
           >
@@ -85,11 +83,11 @@ export function ProfileCard({ profile, onClick, onEdit, onDelete, onNewJob }: Pr
             <Typography
               variant="subtitle1"
               noWrap
-              sx={{ fontWeight: 700, color: TOKENS.inkPrimary, lineHeight: 1.25 }}
+              sx={{ fontWeight: 600, color: TOKENS.inkPrimary, lineHeight: 1.3 }}
             >
               {profile.name}
             </Typography>
-            <Typography variant="caption" noWrap sx={{ color: TOKENS.accent, fontWeight: 600 }}>
+            <Typography variant="caption" noWrap sx={{ color: TOKENS.accent, display: "block" }}>
               {role}
             </Typography>
           </Box>
@@ -105,13 +103,12 @@ export function ProfileCard({ profile, onClick, onEdit, onDelete, onNewJob }: Pr
             variant="body2"
             sx={{
               color: TOKENS.inkSecondary,
-              mb: 1.25,
+              mb: 1,
               display: "-webkit-box",
               WebkitLineClamp: 2,
               WebkitBoxOrient: "vertical",
               overflow: "hidden",
-              fontSize: "0.8125rem",
-              lineHeight: 1.45,
+              lineHeight: 1.55,
             }}
           >
             {profile.description}
@@ -128,9 +125,8 @@ export function ProfileCard({ profile, onClick, onEdit, onDelete, onNewJob }: Pr
                 sx={{
                   bgcolor: TOKENS.surface2,
                   color: TOKENS.inkSecondary,
-                  border: `1px solid ${TOKENS.border}`,
-                  fontSize: "0.7rem",
-                  height: 22,
+                  fontSize: "0.66rem",
+                  height: 18,
                 }}
               />
             ))}

@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useState, useEffect, use, useMemo, useDeferredValue } from "react";
-import { Box, Button, Alert } from "@mui/material";
+import { Button, Alert } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import { useRouter } from "next/navigation";
 import { useTerminal } from "@/components/terminal/TerminalContext";
+import { PageContainer } from "@/components/layout/Page";
 import { NewJobDialog } from "@/components/cv/NewJobDialog";
 import { ConfirmDialog } from "@/components/cv/ConfirmDialog";
 import { Toast } from "@/components/cv/Toast";
@@ -62,7 +63,7 @@ export default function JobsPage({ params }: { params: Promise<{ profileId: stri
   );
 
   return (
-    <Box sx={{ maxWidth: 1180, mx: "auto", px: { xs: 2, sm: 3 }, py: 2 }}>
+    <PageContainer>
       <JobsHeader
         profileName={profileName}
         jobCount={jobs.length}
@@ -182,6 +183,6 @@ export default function JobsPage({ params }: { params: Promise<{ profileId: stri
       />
 
       <Toast toast={toast} onClose={() => setToast(null)} />
-    </Box>
+    </PageContainer>
   );
 }

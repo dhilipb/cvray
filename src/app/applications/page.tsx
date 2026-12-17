@@ -2,16 +2,16 @@
 
 import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Box, Button, Stack, Typography } from "@mui/material";
+import { Alert, Button } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
-import CloudUploadIcon from "@mui/icons-material/CloudUpload";
+import CloudUploadOutlinedIcon from "@mui/icons-material/CloudUploadOutlined";
 import { useTerminal } from "@/components/terminal/TerminalContext";
 import { NewJobDialog } from "@/components/cv/NewJobDialog";
 import { CreateProfileDialog } from "@/components/cv/CreateProfileDialog";
 import { ConfirmDialog } from "@/components/cv/ConfirmDialog";
 import { Toast } from "@/components/cv/Toast";
 import { countJobStatuses, filterAndSortJobs, type Job } from "@/components/cv/jobUtils";
-import { TOKENS } from "@/theme";
+import { PageContainer, PageHeader } from "@/components/layout/Page";
 import { ApplicationsFilterBar } from "./_components/ApplicationsFilterBar";
 import { ApplicationsList } from "./_components/ApplicationsList";
 import { useApplicationsData } from "./_components/useApplicationsData";
@@ -66,47 +66,33 @@ export default function ApplicationsPage() {
   );
 
   return (
-    <Box sx={{ maxWidth: 1180, mx: "auto", px: { xs: 2, sm: 3 }, py: 2.5 }}>
-      <Stack
-        direction={{ xs: "column", sm: "row" }}
-        spacing={1.5}
-        sx={{ justifyContent: "space-between", alignItems: { sm: "center" }, mb: 2 }}
-      >
-        <Box>
-          <Typography
-            variant="h5"
-            component="h1"
-            sx={{ fontWeight: 700, color: TOKENS.inkPrimary }}
-          >
-            Applications
-          </Typography>
-          <Typography variant="body2" sx={{ color: TOKENS.inkSecondary }}>
-            Track every job position across your Base CVs and open each role&apos;s tailored CV.
-          </Typography>
-        </Box>
-        {profiles.length === 0 ? (
-          <Button
-            size="small"
-            variant="contained"
-            startIcon={<CloudUploadIcon />}
-            onClick={() => setUploadDialogOpen(true)}
-          >
-            Upload Base CV First
-          </Button>
-        ) : (
-          <Button
-            size="small"
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={() => {
-              setEditingJob(null);
-              setJobDialogOpen(true);
-            }}
-          >
-            New Application
-          </Button>
-        )}
-      </Stack>
+    <PageContainer>
+      <PageHeader
+        title="Applications"
+        subtitle="Every role across your Base CVs, with its tailored CV one click away."
+        actions={
+          profiles.length === 0 ? (
+            <Button
+              variant="contained"
+              startIcon={<CloudUploadOutlinedIcon />}
+              onClick={() => setUploadDialogOpen(true)}
+            >
+              Upload a Base CV first
+            </Button>
+          ) : (
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={() => {
+                setEditingJob(null);
+                setJobDialogOpen(true);
+              }}
+            >
+              New application
+            </Button>
+          )
+        }
+      />
 
       {error && (
         <Alert severity="error" sx={{ mb: 2 }} action={<Button onClick={fetchAll}>Retry</Button>}>
@@ -195,6 +181,6 @@ export default function ApplicationsPage() {
       />
 
       <Toast toast={toast} onClose={() => setToast(null)} />
-    </Box>
+    </PageContainer>
   );
 }

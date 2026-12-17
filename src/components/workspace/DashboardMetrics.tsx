@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Box, Grid, Paper, Skeleton, Typography } from "@mui/material";
+import { Box, Paper, Skeleton, Typography } from "@mui/material";
 import { STATUS_COLORS } from "@/components/cv/jobUtils";
 import { TOKENS } from "@/theme";
 
@@ -32,59 +32,41 @@ export function DashboardMetrics({
   ];
 
   return (
-    <Grid container spacing={1.5}>
-      {tiles.map((tile) => (
-        <Grid size={{ xs: 6, md: 3 }} key={tile.label}>
-          <Paper
-            sx={{
-              p: 2,
-              bgcolor: TOKENS.surface1,
-              border: `1px solid ${TOKENS.border}`,
-              borderRadius: 2,
-            }}
-          >
-            <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 0.75 }}>
-              <Box
-                sx={{
-                  width: 7,
-                  height: 7,
-                  borderRadius: "50%",
-                  bgcolor: tile.accent,
-                  flexShrink: 0,
-                }}
-              />
-              <Typography
-                variant="caption"
-                sx={{
-                  color: TOKENS.inkSecondary,
-                  fontWeight: 600,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.04em",
-                  fontSize: "0.7rem",
-                }}
-              >
-                {tile.label}
-              </Typography>
-            </Box>
-            {loading ? (
-              <Skeleton variant="text" width={52} height={36} />
-            ) : (
-              <Typography
-                variant="h4"
-                sx={{
-                  fontWeight: 700,
-                  color: TOKENS.inkPrimary,
-                  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, "Outfit", monospace',
-                  fontVariantNumeric: "tabular-nums",
-                  lineHeight: 1.1,
-                }}
-              >
-                {tile.value}
-              </Typography>
-            )}
-          </Paper>
-        </Grid>
+    <Paper sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, 1fr)" } }}>
+      {tiles.map((tile, i) => (
+        <Box
+          key={tile.label}
+          sx={{
+            px: 1.5,
+            py: 1,
+            borderLeft: { md: i > 0 ? `1px solid ${TOKENS.border}` : "none" },
+            borderTop: { xs: i > 1 ? `1px solid ${TOKENS.border}` : "none", md: "none" },
+            borderRight: { xs: i % 2 === 0 ? `1px solid ${TOKENS.border}` : "none", md: "none" },
+          }}
+        >
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+            <Box sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: tile.accent }} />
+            <Typography variant="overline" sx={{ color: TOKENS.inkSecondary }}>
+              {tile.label}
+            </Typography>
+          </Box>
+          {loading ? (
+            <Skeleton variant="text" width={40} height={28} />
+          ) : (
+            <Typography
+              sx={{
+                fontSize: "1.35rem",
+                fontWeight: 700,
+                lineHeight: 1.2,
+                color: TOKENS.inkPrimary,
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
+              {tile.value}
+            </Typography>
+          )}
+        </Box>
       ))}
-    </Grid>
+    </Paper>
   );
 }

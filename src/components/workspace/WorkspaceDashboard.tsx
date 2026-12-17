@@ -2,8 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Box, Button, Stack, Typography } from "@mui/material";
-import CloudUploadIcon from "@mui/icons-material/CloudUpload";
+import { Alert, Button, Stack } from "@mui/material";
+import CloudUploadOutlinedIcon from "@mui/icons-material/CloudUploadOutlined";
 import AddIcon from "@mui/icons-material/Add";
 import AutoAwesomeOutlinedIcon from "@mui/icons-material/AutoAwesomeOutlined";
 import { useTerminal } from "@/components/terminal/TerminalContext";
@@ -12,7 +12,7 @@ import { CreateProfileDialog } from "@/components/cv/CreateProfileDialog";
 import { NewJobDialog } from "@/components/cv/NewJobDialog";
 import { ConfirmDialog } from "@/components/cv/ConfirmDialog";
 import { Toast } from "@/components/cv/Toast";
-import { TOKENS } from "@/theme";
+import { PageContainer, PageHeader } from "@/components/layout/Page";
 import { DashboardMetrics } from "./DashboardMetrics";
 import { RecentApplications } from "./RecentApplications";
 import { BaseCvGridSection } from "./BaseCvGridSection";
@@ -54,57 +54,42 @@ export function WorkspaceDashboard() {
   }
 
   return (
-    <Box sx={{ maxWidth: 1180, mx: "auto", px: { xs: 2, sm: 3 }, py: 2.5 }}>
-      <Stack
-        direction={{ xs: "column", sm: "row" }}
-        spacing={1.5}
-        sx={{ justifyContent: "space-between", alignItems: { sm: "center" }, mb: 2.5 }}
-      >
-        <Box>
-          <Typography
-            variant="h5"
-            component="h1"
-            sx={{ fontWeight: 700, color: TOKENS.inkPrimary }}
-          >
-            Workspace
-          </Typography>
-          <Typography variant="body2" sx={{ color: TOKENS.inkSecondary }}>
-            Maintain your Base CV, then branch and tailor a role-specific CV for each job
-            application.
-          </Typography>
-        </Box>
-        <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", gap: 1 }}>
-          <Button
-            size="small"
-            variant="contained"
-            startIcon={<CloudUploadIcon />}
-            onClick={() => {
-              setPickedFile(null);
-              setUploadOpen(true);
-            }}
-          >
-            Upload Base CV
-          </Button>
-          {profiles.length > 0 && (
+    <PageContainer>
+      <PageHeader
+        eyebrow="Workspace"
+        title="Overview"
+        subtitle="Keep one Base CV per direction, then branch a tailored CV for every application."
+        actions={
+          <>
             <Button
-              size="small"
               variant="outlined"
-              startIcon={<AddIcon />}
-              onClick={() => setNewJobProfileId(profiles[0].id)}
+              startIcon={<AutoAwesomeOutlinedIcon />}
+              onClick={() => sendCommand("cvray status")}
             >
-              New Job Application
+              Ask AI
             </Button>
-          )}
-          <Button
-            size="small"
-            variant="outlined"
-            startIcon={<AutoAwesomeOutlinedIcon />}
-            onClick={() => sendCommand("cvray status")}
-          >
-            Open AI
-          </Button>
-        </Stack>
-      </Stack>
+            {profiles.length > 0 && (
+              <Button
+                variant="outlined"
+                startIcon={<AddIcon />}
+                onClick={() => setNewJobProfileId(profiles[0].id)}
+              >
+                New application
+              </Button>
+            )}
+            <Button
+              variant="contained"
+              startIcon={<CloudUploadOutlinedIcon />}
+              onClick={() => {
+                setPickedFile(null);
+                setUploadOpen(true);
+              }}
+            >
+              Upload Base CV
+            </Button>
+          </>
+        }
+      />
 
       {error && (
         <Alert severity="error" sx={{ mb: 2 }} action={<Button onClick={fetchAll}>Retry</Button>}>
@@ -191,6 +176,6 @@ export function WorkspaceDashboard() {
       />
 
       <Toast toast={toast} onClose={() => setToast(null)} />
-    </Box>
+    </PageContainer>
   );
 }

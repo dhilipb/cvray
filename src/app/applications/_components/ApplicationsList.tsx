@@ -46,14 +46,14 @@ export function ApplicationsList({
   if (loading) {
     const placeholders: React.ReactNode[] = [];
     for (let i = 0; i < skeletonCount; i += 1) {
-      placeholders.push(<Skeleton key={i} variant="rounded" height={68} />);
+      placeholders.push(<Skeleton key={i} variant="rounded" height={48} />);
     }
-    return <Stack spacing={1}>{placeholders}</Stack>;
+    return <Stack spacing={0.75}>{placeholders}</Stack>;
   }
 
   if (jobs.length === 0) {
     return (
-      <Paper sx={{ p: 4, textAlign: "center", bgcolor: TOKENS.surface1 }}>
+      <Paper sx={{ p: 3, textAlign: "center", bgcolor: TOKENS.surface1 }}>
         <Typography variant="body2" sx={{ color: TOKENS.inkSecondary, mb: 1.5 }}>
           {totalCount === 0 ? emptyMessage : filteredEmptyMessage}
         </Typography>
@@ -69,7 +69,7 @@ export function ApplicationsList({
   }
 
   return (
-    <Stack spacing={1}>
+    <Stack spacing={0.75}>
       {jobs.map((job) => (
         <JobItemRow
           key={job.id}

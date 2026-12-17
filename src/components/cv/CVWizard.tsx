@@ -244,7 +244,7 @@ export default function CVWizard({
         }}
       >
         {title && (
-          <Typography variant="h5" component="h1" sx={{ fontWeight: 700 }}>
+          <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 700 }}>
             {title}
           </Typography>
         )}

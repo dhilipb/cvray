@@ -7,15 +7,15 @@ body {
   margin: 0;
   padding: 0;
   overflow-x: clip;
-  background-color: #0c0d10;
-  color: #f3f4f6;
+  background-color: #060508;
+  color: #e6e3ee;
   color-scheme: dark;
 }
 
 /* --------- Focus Accessibility --------- */
 
 :focus-visible {
-  outline: 2px solid #10b981;
+  outline: 1px solid #b98cff;
   outline-offset: 2px;
 }
 
@@ -23,7 +23,7 @@ body {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #242832 #0c0d10;
+  scrollbar-color: #221d2e #060508;
 }
 
 ::-webkit-scrollbar {
@@ -32,14 +32,14 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #0c0d10;
+  background: #060508;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #242832;
+  background: #221d2e;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #323846;
+  background: #3d3352;
 }

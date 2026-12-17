@@ -93,7 +93,11 @@ export function TailoringPanel({ cv, ats, onChange, onAskAi, disabled }: Props) 
                           `If I genuinely have experience with "${k}", work it into this job's tailored CV using \`cvray cv mutate\`. Otherwise explain why not.`,
                         )
                       }
-                      sx={{ borderColor: "#F59E0B", color: "#F59E0B", bgcolor: TOKENS.surface2 }}
+                      sx={{
+                        borderColor: "transparent",
+                        color: "#FBBF24",
+                        bgcolor: "rgba(251, 191, 36, 0.12)",
+                      }}
                     />
                   ))}
                 </Box>

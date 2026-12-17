@@ -5,10 +5,10 @@ export type JobStatus = (typeof JOB_STATUSES)[number];
 
 export const STATUS_COLORS: Record<string, string> = {
   Saved: "#94A3B8",
-  Applied: "#3B82F6",
-  Interviewing: "#F59E0B",
-  Offer: "#10B981",
-  Rejected: "#EF4444",
+  Applied: "#60A5FA",
+  Interviewing: "#FBBF24",
+  Offer: "#34D399",
+  Rejected: "#F87171",
 };
 
 export interface Job {

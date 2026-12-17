@@ -36,13 +36,12 @@ export const JobItemRow = memo(function JobItemRow({
       sx={{
         bgcolor: TOKENS.surface1,
         border: `1px solid ${TOKENS.border}`,
-        borderLeft: `3px solid ${color}`,
         borderRadius: 1.5,
         display: "flex",
         flexDirection: { xs: "column", sm: "row" },
         alignItems: { xs: "stretch", sm: "center" },
         transition: "border-color 0.15s",
-        "&:hover": { borderColor: TOKENS.borderHover, borderLeftColor: color },
+        "&:hover": { borderColor: TOKENS.borderHover, bgcolor: TOKENS.surface2 },
       }}
     >
       <CardActionArea
@@ -52,8 +51,8 @@ export const JobItemRow = memo(function JobItemRow({
           display: "flex",
           alignItems: "center",
           justifyContent: "flex-start",
-          px: 2,
-          py: 1.5,
+          px: 1.5,
+          py: 0.75,
           minWidth: 0,
           "&:hover": { bgcolor: "transparent" },
           "& .MuiCardActionArea-focusHighlight": { bgcolor: "transparent" },
@@ -67,9 +66,8 @@ export const JobItemRow = memo(function JobItemRow({
               noWrap
               sx={{
                 fontWeight: 600,
-                fontFamily: '"Outfit", sans-serif',
                 color: TOKENS.inkPrimary,
-                fontSize: "0.95rem",
+                fontSize: "0.8rem",
               }}
             >
               {job.role}
@@ -89,11 +87,7 @@ export const JobItemRow = memo(function JobItemRow({
               />
             )}
           </Box>
-          <Typography
-            variant="caption"
-            sx={{ color: TOKENS.inkSecondary, display: "block" }}
-            noWrap
-          >
+          <Typography variant="caption" sx={{ color: TOKENS.inkMuted, display: "block" }} noWrap>
             {job.company}
             <Box component="span" sx={{ mx: 0.75, color: TOKENS.inkMuted }}>
               ·

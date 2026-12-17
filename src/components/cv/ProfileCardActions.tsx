@@ -32,16 +32,16 @@ export function ProfileCardActions({
 }: ProfileCardActionsProps) {
   return (
     <CardActions
-      sx={{ px: 1.5, py: 1, justifyContent: "space-between", flexWrap: "wrap", gap: 0.5 }}
+      sx={{ px: 1, py: 0.5, justifyContent: "space-between", flexWrap: "wrap", gap: 0.5 }}
     >
       <Button
         size="small"
         variant="text"
         startIcon={<WorkOutlineIcon sx={{ fontSize: "15px !important" }} />}
         onClick={() => onClick(profile.id)}
-        sx={{ color: TOKENS.inkPrimary, fontSize: "0.75rem", px: 1 }}
+        sx={{ color: TOKENS.inkSecondary, px: 1 }}
       >
-        Applications ({jobCount})
+        {jobCount} applications
       </Button>
 
       <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
@@ -51,9 +51,9 @@ export function ProfileCardActions({
             variant="outlined"
             startIcon={<AddIcon sx={{ fontSize: "14px !important" }} />}
             onClick={() => onNewJob(profile)}
-            sx={{ fontSize: "0.73rem", px: 1, py: 0.25, color: TOKENS.accent }}
+            sx={{ color: TOKENS.accent }}
           >
-            New Job
+            New job
           </Button>
         )}
         <Button
@@ -61,9 +61,9 @@ export function ProfileCardActions({
           variant="outlined"
           startIcon={<EditIcon sx={{ fontSize: "13px !important" }} />}
           onClick={() => onEdit(profile.id)}
-          sx={{ fontSize: "0.73rem", px: 1, py: 0.25, color: TOKENS.inkPrimary }}
+          sx={{ color: TOKENS.inkPrimary }}
         >
-          Edit Base CV
+          Edit
         </Button>
         <Tooltip title="Delete Base CV">
           <IconButton

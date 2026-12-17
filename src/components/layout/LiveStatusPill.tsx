@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Box, Typography } from "@mui/material";
+import { Box } from "@mui/material";
 import { TOKENS } from "@/theme";
 
 /* --------- LiveStatusPill Component --------- */
@@ -9,37 +9,20 @@ import { TOKENS } from "@/theme";
 export function LiveStatusPill({ connected }: { connected: boolean }) {
   return (
     <Box
+      component="span"
       aria-label={connected ? "Live sync connected" : "Live sync disconnected"}
-      sx={{
-        display: { xs: "none", sm: "flex" },
-        alignItems: "center",
-        gap: 0.75,
-        px: 1,
-        py: 0.375,
-        borderRadius: 1,
-        bgcolor: TOKENS.surface2,
-        border: `1px solid ${TOKENS.border}`,
-      }}
+      sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, whiteSpace: "nowrap" }}
     >
       <Box
+        component="span"
         sx={{
-          width: 7,
-          height: 7,
+          width: 6,
+          height: 6,
           borderRadius: "50%",
-          bgcolor: connected ? TOKENS.accent : TOKENS.inkMuted,
+          bgcolor: connected ? "#3DDC8C" : TOKENS.inkMuted,
         }}
       />
-      <Typography
-        variant="caption"
-        sx={{
-          fontSize: "0.72rem",
-          fontWeight: 600,
-          color: connected ? TOKENS.inkPrimary : TOKENS.inkMuted,
-          lineHeight: 1,
-        }}
-      >
-        {connected ? "Live" : "Offline"}
-      </Typography>
+      {connected ? "live sync" : "offline"}
     </Box>
   );
 }

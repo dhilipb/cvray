@@ -45,18 +45,18 @@ function SaveStatusChip({ status, onRetry }: { status: SaveStatus; onRetry: () =
     saved: {
       label: "Saved",
       icon: <CloudDoneIcon sx={{ fontSize: "14px !important" }} />,
-      color: TOKENS.accent,
+      color: "#34D399",
     },
     unsaved: {
       label: "Unsaved",
       icon: <CloudUploadIcon sx={{ fontSize: "14px !important" }} />,
-      color: "#F59E0B",
+      color: "#FBBF24",
     },
     saving: { label: "Saving…", icon: <CircularProgress size={11} />, color: TOKENS.inkSecondary },
     error: {
       label: "Retry save",
       icon: <CloudOffIcon sx={{ fontSize: "14px !important" }} />,
-      color: "#EF4444",
+      color: "#F87171",
     },
   };
   const cfg = map[status];
@@ -64,17 +64,15 @@ function SaveStatusChip({ status, onRetry }: { status: SaveStatus; onRetry: () =
   return (
     <Chip
       size="small"
-      variant="outlined"
       icon={cfg.icon}
       label={cfg.label}
       onClick={status === "error" ? onRetry : undefined}
       aria-live="polite"
       sx={{
-        height: 24,
-        fontSize: "0.72rem",
+        height: 20,
+        fontSize: "0.68rem",
         color: cfg.color,
-        borderColor: TOKENS.border,
-        bgcolor: TOKENS.surface2,
+        bgcolor: "transparent",
         "& .MuiChip-icon": { color: cfg.color },
       }}
     />
@@ -100,21 +98,22 @@ export function CvTopBar({
     atsScore === null
       ? TOKENS.inkSecondary
       : atsScore >= 70
-        ? "#10B981"
+        ? "#34D399"
         : atsScore >= 40
-          ? "#F59E0B"
-          : "#EF4444";
+          ? "#FBBF24"
+          : "#F87171";
 
   return (
     <Stack
       direction="row"
       sx={{
         alignItems: "center",
-        gap: 1.25,
+        gap: 1.5,
         flexWrap: "wrap",
-        px: 2,
-        py: 1,
-        bgcolor: TOKENS.surface1,
+        px: 1.5,
+        py: 0.5,
+        minHeight: 40,
+        bgcolor: TOKENS.canvas,
         borderBottom: `1px solid ${TOKENS.border}`,
         flexShrink: 0,
       }}
@@ -128,11 +127,11 @@ export function CvTopBar({
         <ArrowBackIcon fontSize="small" />
       </IconButton>
 
-      <Typography variant="body2" noWrap sx={{ fontWeight: 700, flexGrow: 1, minWidth: 0 }}>
+      <Typography variant="subtitle2" noWrap sx={{ flexGrow: 1, minWidth: 0 }}>
         {role}
         <Box component="span" sx={{ color: TOKENS.inkSecondary, fontWeight: 400 }}>
           {" "}
-          @ {company}
+          · {company}
         </Box>
       </Typography>
 
@@ -143,11 +142,11 @@ export function CvTopBar({
             label={`ATS ${atsScore}%`}
             onClick={onOpenTailoring}
             sx={{
-              height: 24,
-              fontSize: "0.72rem",
-              bgcolor: TOKENS.surface2,
+              height: 20,
+              fontSize: "0.68rem",
+              fontWeight: 600,
+              bgcolor: `${atsColor}1F`,
               color: atsColor,
-              border: `1px solid ${atsColor}`,
             }}
           />
         </Tooltip>

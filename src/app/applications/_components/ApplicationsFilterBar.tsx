@@ -2,6 +2,7 @@
 
 import React from "react";
 import {
+  Box,
   Chip,
   FormControl,
   InputAdornment,
@@ -54,7 +55,7 @@ export function ApplicationsFilterBar({
   }
 
   return (
-    <Stack direction="row" sx={{ flexWrap: "wrap", alignItems: "center", gap: 1, mb: 2 }}>
+    <Stack direction="row" sx={{ flexWrap: "wrap", alignItems: "center", gap: 1, mb: 1.5 }}>
       <Stack
         direction="row"
         role="group"
@@ -63,23 +64,30 @@ export function ApplicationsFilterBar({
       >
         {statusChips.map((s) => {
           const selected = statusFilter === s;
-          const color = STATUS_COLORS[s] ?? TOKENS.accent;
+          const dot = STATUS_COLORS[s];
           return (
             <Chip
               key={s}
-              size="small"
-              label={`${s} · ${counts[s] ?? 0}`}
+              label={`${s} ${counts[s] ?? 0}`}
+              icon={
+                dot ? (
+                  <Box
+                    component="span"
+                    sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: `${dot} !important` }}
+                  />
+                ) : undefined
+              }
               onClick={() => onStatusFilter(s)}
               aria-pressed={selected}
               sx={{
-                fontWeight: 600,
-                fontSize: "0.75rem",
-                bgcolor: selected ? color : TOKENS.surface2,
-                color: selected ? TOKENS.canvas : TOKENS.inkSecondary,
-                border: `1px solid ${selected ? color : TOKENS.border}`,
+                fontWeight: selected ? 600 : 500,
+                bgcolor: selected ? TOKENS.accentSoft : "transparent",
+                color: selected ? TOKENS.inkPrimary : TOKENS.inkSecondary,
+                border: `1px solid ${selected ? TOKENS.accent : TOKENS.border}`,
+                "& .MuiChip-icon": { ml: 0.75, mr: -0.25 },
                 "&:hover": {
-                  bgcolor: selected ? color : TOKENS.surface1,
-                  borderColor: selected ? color : TOKENS.borderHover,
+                  bgcolor: selected ? TOKENS.accentSoft : TOKENS.surface2,
+                  borderColor: selected ? TOKENS.accent : TOKENS.borderHover,
                 },
               }}
             />
@@ -121,15 +129,15 @@ export function ApplicationsFilterBar({
             ),
           },
         }}
-        sx={{ width: { xs: "100%", sm: 200 } }}
+        sx={{ width: { xs: "100%", sm: 220 } }}
       />
 
       <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 160 } }}>
-        <InputLabel id="sort-by-label">Sort By</InputLabel>
+        <InputLabel id="sort-by-label">Sort by</InputLabel>
         <Select
           labelId="sort-by-label"
           value={sortBy}
-          label="Sort By"
+          label="Sort by"
           onChange={(e) => onSortBy(e.target.value)}
         >
           <MenuItem value="newest">Date Added (Newest)</MenuItem>

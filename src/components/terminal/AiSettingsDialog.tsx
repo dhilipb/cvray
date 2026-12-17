@@ -113,8 +113,8 @@ export function AiSettingsDialog({ agents }: AiSettingsDialogProps) {
             textTransform: "uppercase",
             flexShrink: 0,
             bgcolor: DOCK_COLORS.panel,
-            color: agent.available ? DOCK_COLORS.emerald : DOCK_COLORS.muted,
-            border: `1px solid ${agent.available ? DOCK_COLORS.emerald : DOCK_COLORS.border}`,
+            color: agent.available ? DOCK_COLORS.accent : DOCK_COLORS.muted,
+            border: `1px solid ${agent.available ? DOCK_COLORS.accent : DOCK_COLORS.border}`,
           }}
         >
           {agent.available ? "Installed" : "Not found"}

@@ -2,10 +2,12 @@
 
 import React from "react";
 import Link from "next/link";
-import { Box, Button, Chip, Paper, Skeleton, Stack, Typography } from "@mui/material";
+import { Box, Button, Paper, Skeleton, Stack, Typography } from "@mui/material";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import type { JobWithProfileSummary } from "@/lib/types";
-import { STATUS_COLORS, relativeTime } from "@/components/cv/jobUtils";
+import { relativeTime } from "@/components/cv/jobUtils";
+import { StatusChip } from "@/components/cv/StatusChip";
+import { SectionTitle } from "@/components/layout/Page";
 import { TOKENS } from "@/theme";
 
 /* --------- Types --------- */
@@ -23,32 +25,26 @@ export function RecentApplications({ applications, loading, onOpenJob }: RecentA
 
   return (
     <Box>
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          mb: 1.25,
-        }}
+      <SectionTitle
+        action={
+          <Button
+            component={Link}
+            href="/applications"
+            size="small"
+            endIcon={<ArrowForwardIcon sx={{ fontSize: "16px !important" }} />}
+            sx={{ color: TOKENS.inkSecondary }}
+          >
+            View all {applications.length}
+          </Button>
+        }
       >
-        <Typography variant="subtitle1" sx={{ fontWeight: 700, color: TOKENS.inkPrimary }}>
-          Recent Applications
-        </Typography>
-        <Button
-          component={Link}
-          href="/applications"
-          size="small"
-          endIcon={<ArrowForwardIcon sx={{ fontSize: "14px !important" }} />}
-          sx={{ color: TOKENS.inkSecondary, fontSize: "0.78rem" }}
-        >
-          View all ({applications.length})
-        </Button>
-      </Box>
+        Recent applications
+      </SectionTitle>
 
       {loading ? (
         <Stack spacing={1}>
           {[0, 1, 2].map((idx) => (
-            <Skeleton key={idx} variant="rounded" height={54} />
+            <Skeleton key={idx} variant="rounded" height={40} />
           ))}
         </Stack>
       ) : recent.length === 0 ? (
@@ -61,7 +57,7 @@ export function RecentApplications({ applications, loading, onOpenJob }: RecentA
           }}
         >
           <Typography variant="body2" sx={{ color: TOKENS.inkSecondary }}>
-            No job applications yet. Pick a Base CV above and click <strong>New Job</strong> to
+            No job applications yet. Pick a Base CV above and click <strong>New job</strong> to
             create a tailored CV for a specific position.
           </Typography>
         </Paper>
@@ -74,7 +70,6 @@ export function RecentApplications({ applications, loading, onOpenJob }: RecentA
           }}
         >
           {recent.map((job, idx) => {
-            const color = STATUS_COLORS[job.status] ?? STATUS_COLORS.Saved;
             return (
               <Box
                 key={job.id}
@@ -87,8 +82,8 @@ export function RecentApplications({ applications, loading, onOpenJob }: RecentA
                   alignItems: "center",
                   justifyContent: "space-between",
                   gap: 1.5,
-                  px: 2,
-                  py: 1.25,
+                  px: 1.5,
+                  py: 0.75,
                   textAlign: "left",
                   bgcolor: "transparent",
                   border: "none",
@@ -100,34 +95,20 @@ export function RecentApplications({ applications, loading, onOpenJob }: RecentA
                 }}
               >
                 <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-                  <Typography
-                    variant="body2"
-                    noWrap
-                    sx={{ fontWeight: 600, color: TOKENS.inkPrimary }}
-                  >
+                  <Typography noWrap sx={{ fontWeight: 600, color: TOKENS.inkPrimary }}>
                     {job.role}
                   </Typography>
                   <Typography
                     variant="caption"
                     noWrap
-                    sx={{ color: TOKENS.inkSecondary, display: "block" }}
+                    sx={{ color: TOKENS.inkMuted, display: "block" }}
                   >
                     {job.company} · {job.profileName} ·{" "}
                     {relativeTime(job.updatedAt || job.appliedAt)}
                   </Typography>
                 </Box>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexShrink: 0 }}>
-                  <Chip
-                    size="small"
-                    label={job.status}
-                    sx={{
-                      height: 22,
-                      fontSize: "0.7rem",
-                      bgcolor: TOKENS.surface2,
-                      color,
-                      border: `1px solid ${color}`,
-                    }}
-                  />
+                  <StatusChip status={job.status} />
                   <ArrowForwardIcon sx={{ fontSize: 15, color: TOKENS.inkMuted }} />
                 </Box>
               </Box>

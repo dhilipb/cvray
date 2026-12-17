@@ -3,7 +3,8 @@
 import React from "react";
 import dynamic from "next/dynamic";
 import { Box } from "@mui/material";
-import { TopNavBar } from "./TopNavBar";
+import { SideNav } from "./SideNav";
+import { StatusBar } from "./StatusBar";
 import { TOKENS } from "@/theme";
 
 /* --------- Dynamic CLI Dock (Browser-only xterm.js) --------- */
@@ -26,29 +27,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         overflow: "hidden",
       }}
     >
-      <TopNavBar />
-      <Box
-        sx={{
-          flex: 1,
-          minHeight: 0,
-          display: "flex",
-          overflow: "hidden",
-        }}
-      >
+      <Box sx={{ flex: 1, minHeight: 0, display: "flex", overflow: "hidden" }}>
+        <SideNav />
         <Box
           component="main"
-          sx={{
-            flex: 1,
-            minWidth: 0,
-            height: "100%",
-            overflowY: "auto",
-            bgcolor: TOKENS.canvas,
-          }}
+          sx={{ flex: 1, minWidth: 0, height: "100%", overflowY: "auto", bgcolor: TOKENS.canvas }}
         >
           {children}
         </Box>
         <CliDock />
       </Box>
+      <StatusBar />
     </Box>
   );
 }
