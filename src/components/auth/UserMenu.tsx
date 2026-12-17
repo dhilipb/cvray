@@ -98,7 +98,7 @@ export const UserMenu = () => {
       <IconButton
         onClick={handleClick}
         size="small"
-        sx={{ ml: 0 }}
+        sx={{ p: 0, display: "flex" }}
         aria-label="Account menu"
         aria-controls={open ? "account-menu" : undefined}
         aria-haspopup="true"
@@ -144,9 +144,11 @@ export const UserMenu = () => {
           <Typography variant="subtitle2" noWrap sx={{ color: "text.primary" }}>
             {session.user?.name}
           </Typography>
-          <Typography variant="caption" color="text.secondary" noWrap>
-            {session.user?.email}
-          </Typography>
+          {session.user?.email && (
+            <Typography variant="caption" color="text.secondary" noWrap>
+              {session.user.email}
+            </Typography>
+          )}
         </Box>
         <Divider sx={{ borderColor: "rgba(255,255,255,0.08)" }} />
         <MenuItem onClick={handleLogout} sx={{ color: "#ef4444" }}>
