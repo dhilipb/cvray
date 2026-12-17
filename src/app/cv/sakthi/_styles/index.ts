@@ -244,7 +244,7 @@ export const styles = StyleSheet.create({
   bulletPoint: {
     flexDirection: "row",
     paddingLeft: 4,
-    marginBottom: 3,
+    marginBottom: 1.5,
   },
   bullet: {
     width: 12,

@@ -1,421 +1,239 @@
 import React from "react";
-import { Document, Page, Text, View, StyleSheet, Link } from "@react-pdf/renderer";
-import { CVData } from "@/lib/types";
-import {
-  renderBulletHtml,
-  formatDisplayUrl,
-  formatLinkUrl,
-  SECTION_LABELS,
-  DEFAULT_COVER_LETTER,
-  getOrderedSectionIds,
-} from "./constants";
-import { ColorPalette, COLOR_THEMES, DEFAULT_THEME } from "./themes";
+import { Document, Link, Page, Text, View } from "@react-pdf/renderer";
+import { CVData, WorkExperience } from "@/lib/types";
+import { COLORS, styles } from "@/app/cv/sakthi/_styles";
+import { renderBulletHtml, DEFAULT_COVER_LETTER, getOrderedSectionIds } from "./constants";
+import { ColorPalette } from "./themes";
 
-const baseStyles = StyleSheet.create({
-  page: {
-    padding: 40,
-    fontFamily: "Inter",
-    fontSize: 10,
-    color: "#2d3748",
-    lineHeight: 1.5,
-  },
-  header: {
-    marginBottom: 12,
-  },
-  name: {
-    // Merriweather (embedded) instead of built-in Times-Bold, which can't render non-Latin-1 names.
-    fontFamily: "Merriweather",
-    fontWeight: 700,
-    fontSize: 24,
-    color: "#1a1a2e",
-    marginBottom: 4,
-    lineHeight: 1,
-    letterSpacing: -0.5,
-  },
-  title: {
-    fontSize: 12,
-    fontWeight: 700,
-    textTransform: "uppercase",
-    letterSpacing: 1,
-    marginBottom: 8,
-  },
-  headerRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-    marginBottom: 6,
-  },
-  contactRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "flex-end",
-    fontSize: 9,
-    color: "#718096",
-    maxWidth: "55%",
-  },
-  contactItem: {
-    marginLeft: 10,
-    color: "#718096",
-    textDecoration: "underline",
-  },
-  contactPlain: {
-    marginLeft: 10,
-  },
-  divider: {
-    borderBottomWidth: 1.5,
-    width: "100%",
-  },
-  sectionTitle: {
-    fontSize: 11,
-    fontWeight: 700,
-    textTransform: "uppercase",
-    letterSpacing: 1.2,
-    marginBottom: 10,
-    marginTop: 16,
-  },
-  summaryContainer: {
-    borderLeftWidth: 3,
-    paddingLeft: 10,
-    marginBottom: 16,
-    marginTop: 10,
-  },
-  summaryText: {
-    fontSize: 10,
-    color: "#2d3748",
-    lineHeight: 1.6,
-  },
-  skillsContainer: {
-    borderTopWidth: 1,
-    borderTopColor: "#e2e8f0",
-    borderBottomWidth: 1,
-    borderBottomColor: "#e2e8f0",
-    marginTop: 4,
-  },
-  skillRow: {
-    flexDirection: "row",
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: "#e2e8f0",
-  },
-  skillName: {
-    width: "25%",
-    fontWeight: 700,
-    fontSize: 9,
-    paddingRight: 10,
-  },
-  skillItems: {
-    width: "75%",
-    color: "#2d3748",
-    fontSize: 9,
-  },
-  expBlock: {
-    marginBottom: 14,
-  },
-  expHeaderRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 2,
-  },
-  expRole: {
-    fontWeight: 700,
-    color: "#1a1a2e",
-    fontSize: 11,
-    flex: 1,
-    paddingRight: 8,
-  },
-  expDates: {
-    color: "#a0aec0",
-    fontSize: 9,
-  },
-  expCompany: {
-    color: "#718096",
-    fontWeight: 700,
-    fontSize: 10,
-    marginBottom: 6,
-  },
-  expClient: {
-    fontWeight: 700,
-  },
-  expClientLabel: {
-    fontStyle: "italic",
-    fontWeight: 400,
-    color: "#718096",
-  },
-  bulletRow: {
-    flexDirection: "row",
-    marginBottom: 4,
-    alignItems: "flex-start",
-  },
-  bulletPoint: {
-    fontWeight: 700,
-    marginRight: 6,
-    fontSize: 12,
-    lineHeight: 1,
-  },
-  bulletText: {
-    flex: 1,
-    fontSize: 9.5,
-    color: "#2d3748",
-    lineHeight: 1.5,
-  },
-  boldText: {
-    fontWeight: 700,
-  },
-  eduBlock: {
-    marginBottom: 8,
-  },
-  eduDegree: {
-    fontWeight: 700,
-    color: "#1a1a2e",
-    fontSize: 10,
-    marginBottom: 2,
-  },
-  eduInst: {
-    color: "#555555",
-    fontWeight: 600,
-    fontSize: 9,
-  },
-  eduDetails: {
-    color: "#718096",
-    fontSize: 9,
-    marginTop: 2,
-  },
-  certRow: {
-    flexDirection: "row",
-    marginBottom: 4,
-    alignItems: "flex-start",
-  },
-  certName: {
-    fontWeight: 600,
-  },
-});
+/* --------- Inline text (**bold** / <strong>) --------- */
 
-/* --------- Document Header --------- */
+const rich = (text: string) =>
+  renderBulletHtml((text || "").replace(/<\/?strong>/gi, "**"), styles.bold);
 
-const DocumentHeader = ({ data, colors }: { data: CVData; colors: ColorPalette }) => (
-  <View style={baseStyles.header}>
-    <View style={baseStyles.headerRow}>
-      <Text style={baseStyles.name}>{data.name}</Text>
-      <View style={baseStyles.contactRow}>
-        {data.email && <Text style={baseStyles.contactItem}>{data.email}</Text>}
-        {data.phone && <Text style={baseStyles.contactItem}>{data.phone}</Text>}
-        {data.location && <Text style={baseStyles.contactPlain}>{data.location}</Text>}
-        {data.linkedin && (
-          <Link style={baseStyles.contactItem} src={formatLinkUrl(data.linkedin)}>
-            {formatDisplayUrl(data.linkedin)}
-          </Link>
-        )}
+/* --------- Header --------- */
+
+const Sep = () => <Text style={styles.contactSep}>|</Text>;
+
+const DocumentHeader = ({ data }: { data: CVData }) => {
+  const items: React.ReactNode[] = [];
+  if (data.email)
+    items.push(
+      <Link key="e" src={`mailto:${data.email}`} style={styles.contactText}>
+        {data.email}
+      </Link>,
+    );
+  if (data.phone)
+    items.push(
+      <Link key="p" src={`tel:${data.phone}`} style={styles.contactText}>
+        {data.phone}
+      </Link>,
+    );
+  if (data.location)
+    items.push(
+      <Text key="l" style={styles.contactText}>
+        {data.location}
+      </Text>,
+    );
+  if (data.linkedin)
+    items.push(
+      <Link
+        key="i"
+        src={`https://${data.linkedin.replace(/^https?:\/\//, "")}`}
+        style={styles.contactText}
+      >
+        {data.linkedin}
+      </Link>,
+    );
+  return (
+    <View style={styles.header}>
+      <View>
+        <Text style={styles.name}>{data.name}</Text>
+        {data.title ? <Text style={styles.title}>{data.title}</Text> : null}
+      </View>
+      <View style={styles.contactRow}>
+        {items.map((item, i) => (
+          <React.Fragment key={i}>
+            {i > 0 && <Sep />}
+            {item}
+          </React.Fragment>
+        ))}
       </View>
     </View>
-    <View style={[baseStyles.divider, { borderBottomColor: colors.primary }]} />
+  );
+};
+
+/* --------- Experience --------- */
+
+const CompanyClient = ({ exp }: { exp: WorkExperience }) => (
+  <View style={styles.companyClientRow}>
+    <Text style={styles.companyName}>{exp.company}</Text>
+    {exp.client ? (
+      <>
+        <Text style={styles.clientLabel}>for </Text>
+        <Text style={styles.clientName}>{exp.client}</Text>
+      </>
+    ) : null}
   </View>
 );
 
-/* --------- Experience Header --------- */
-
-const isGrouped = (data: CVData, idx: number) =>
-  idx > 0 && data.experience[idx - 1].role === data.experience[idx].role;
-
-const ExpHeader = ({
-  exp,
-  grouped,
-  color,
-}: {
-  exp: CVData["experience"][number];
-  grouped: boolean;
-  color: string;
-}) => (
-  <>
-    {!grouped && (
-      <View style={baseStyles.expHeaderRow}>
-        <Text style={baseStyles.expRole}>{exp.role}</Text>
-        <Text style={baseStyles.expDates}>{exp.dates}</Text>
+const Experience = ({ exp, prev }: { exp: WorkExperience; prev?: WorkExperience }) => {
+  const grouped = !!prev && (!exp.role || prev.role === exp.role);
+  return (
+    <View style={styles.experienceItem} wrap={true} break={exp.break}>
+      {grouped ? (
+        <View style={styles.roleRow}>
+          <CompanyClient exp={exp} />
+          <Text style={styles.dates}>{exp.dates}</Text>
+        </View>
+      ) : (
+        <>
+          <View style={styles.roleRow}>
+            <Text style={styles.role}>{exp.role}</Text>
+            <Text style={styles.dates}>{exp.dates}</Text>
+          </View>
+          <CompanyClient exp={exp} />
+        </>
+      )}
+      <View style={{ marginTop: 2 }}>
+        {exp.bulletPoints.map((bp, i) => (
+          <View key={i} style={styles.bulletPoint}>
+            <Text style={styles.bullet}>›</Text>
+            <Text style={styles.bulletContent}>{rich(bp)}</Text>
+          </View>
+        ))}
       </View>
-    )}
-    <View style={baseStyles.expHeaderRow}>
-      <Text style={baseStyles.expCompany}>
-        {exp.company}
-        {exp.client ? (
-          <>
-            <Text style={baseStyles.expClientLabel}> for </Text>
-            <Text style={[baseStyles.expClient, { color }]}>{exp.client}</Text>
-          </>
-        ) : null}
-      </Text>
-      {grouped && <Text style={baseStyles.expDates}>{exp.dates}</Text>}
     </View>
-  </>
-);
+  );
+};
 
 /* --------- Modern CV --------- */
 
-export const ModernCV = ({ data, colors }: { data: CVData; colors?: ColorPalette }) => {
-  const c = colors || COLOR_THEMES[DEFAULT_THEME];
+export const ModernCV = ({ data }: { data: CVData; colors?: ColorPalette }) => {
+  const labels = data.sectionLabels || {};
+  const head = (text: string) => <Text style={styles.sectionHeader}>{text}</Text>;
 
-  const orderedSectionIds = getOrderedSectionIds(data);
-
-  const renderSection = (sectionId: string) => {
-    switch (sectionId) {
+  const renderSection = (id: string) => {
+    switch (id) {
       case "summary":
         if (!data.summary) return null;
         return (
-          <View key="summary" style={[baseStyles.summaryContainer, { borderLeftColor: c.primary }]}>
-            <Text style={baseStyles.summaryText}>
-              {renderBulletHtml(data.summary, baseStyles.boldText)}
-            </Text>
+          <View key={id} style={styles.summary}>
+            <Text style={styles.summaryText}>{rich(data.summary)}</Text>
           </View>
         );
       case "skills":
-        if (!data.skills || data.skills.length === 0) return null;
-        const skillsLabel = data.sectionLabels?.skills || SECTION_LABELS.CORE_COMPETENCIES;
+        if (!data.skills?.length) return null;
         return (
-          <View key="skills">
-            <Text style={[baseStyles.sectionTitle, { color: c.primary }]}>{skillsLabel}</Text>
-            <View style={baseStyles.skillsContainer}>
-              {data.skills.map((skill, idx) => (
+          <View key={id}>
+            {head(labels.skills || "Core Competencies")}
+            <View style={styles.skillsTable}>
+              {data.skills.map((s, i) => (
                 <View
-                  key={idx}
+                  key={i}
                   style={[
-                    baseStyles.skillRow,
-                    idx === data.skills!.length - 1 ? { borderBottomWidth: 0 } : {},
-                    { backgroundColor: idx % 2 === 0 ? "#f7fafc" : c.accentBg },
+                    styles.skillsRow,
+                    i % 2 === 0 ? styles.skillsRowEven : {},
+                    i === data.skills.length - 1 ? { borderBottomWidth: 0 } : {},
                   ]}
                 >
-                  <Text style={[baseStyles.skillName, { color: c.primary }]}>{skill.name}</Text>
-                  <Text style={baseStyles.skillItems}>{skill.items}</Text>
+                  <Text style={styles.skillsLabel}>{s.name}</Text>
+                  <Text style={styles.skillsContent}>{rich(s.items)}</Text>
                 </View>
               ))}
             </View>
           </View>
         );
       case "experience":
-        if (!data.experience || data.experience.length === 0) return null;
-        const expLabel = data.sectionLabels?.experience || SECTION_LABELS.PROFESSIONAL_EXPERIENCE;
+        if (!data.experience?.length) return null;
         return (
-          <View key="experience">
-            <Text style={[baseStyles.sectionTitle, { color: c.primary }]}>{expLabel}</Text>
-            {data.experience.map((exp, idx) => (
-              <View key={idx} style={baseStyles.expBlock} break={idx === 0 ? false : exp.break}>
-                {exp.bulletPoints && exp.bulletPoints.length > 0 ? (
-                  <>
-                    <View wrap={false}>
-                      <ExpHeader exp={exp} grouped={isGrouped(data, idx)} color={c.primary} />
-                      <View style={baseStyles.bulletRow}>
-                        <Text style={[baseStyles.bulletPoint, { color: c.primary }]}>›</Text>
-                        <Text style={baseStyles.bulletText}>
-                          {renderBulletHtml(exp.bulletPoints[0], baseStyles.boldText)}
-                        </Text>
-                      </View>
-                    </View>
-                    {exp.bulletPoints.slice(1).map((bp, bidx) => (
-                      <View key={bidx + 1} style={baseStyles.bulletRow}>
-                        <Text style={[baseStyles.bulletPoint, { color: c.primary }]}>›</Text>
-                        <Text style={baseStyles.bulletText}>
-                          {renderBulletHtml(bp, baseStyles.boldText)}
-                        </Text>
-                      </View>
-                    ))}
-                  </>
-                ) : (
-                  <View wrap={false}>
-                    <ExpHeader exp={exp} grouped={isGrouped(data, idx)} color={c.primary} />
-                  </View>
-                )}
-              </View>
+          <View key={id}>
+            {head(labels.experience || "Professional Experience")}
+            {data.experience.map((e, i) => (
+              <Experience key={i} exp={e} prev={data.experience[i - 1]} />
             ))}
           </View>
         );
       case "education":
-        if (!data.education || data.education.length === 0) return null;
-        const eduLabel = data.sectionLabels?.education || SECTION_LABELS.EDUCATION;
+        if (!data.education?.length) return null;
         return (
-          <View key="education">
-            <Text style={[baseStyles.sectionTitle, { color: c.primary }]}>{eduLabel}</Text>
-            {data.education.map((edu, idx) => (
-              <View key={idx} style={baseStyles.eduBlock} wrap={false}>
-                <Text style={baseStyles.eduDegree}>{edu.degree}</Text>
-                <Text style={baseStyles.eduInst}>
-                  {edu.institution}
-                  {edu.location ? ` | ${edu.location}` : ""}
-                </Text>
-                {edu.details && <Text style={baseStyles.eduDetails}>{edu.details}</Text>}
+          <View key={id} style={{ flexDirection: "row", gap: 24, marginTop: 6 }}>
+            <View style={{ flex: 1 }} wrap={false}>
+              {head(labels.education || "Education")}
+              {data.education.map((edu, i) => (
+                <View key={i} style={styles.educationItem}>
+                  <Text style={styles.bold}>{edu.degree}</Text>
+                  <Text style={{ fontSize: 9, color: COLORS.body, lineHeight: 1.4 }}>
+                    {edu.institution}, {edu.location}
+                  </Text>
+                  {edu.details && <Text style={[styles.italic, styles.small]}>{edu.details}</Text>}
+                </View>
+              ))}
+            </View>
+            {data.certifications?.length ? (
+              <View style={{ flex: 1 }} wrap={false}>
+                {head(labels.certifications || "Certifications")}
+                {data.certifications.map((c, i) => (
+                  <View key={i} style={styles.certificationItem}>
+                    <Text style={styles.bullet}>›</Text>
+                    <Text style={styles.bulletContent}>
+                      <Text style={styles.bold}>{c.name}</Text>
+                      <Text style={[styles.italic, { color: COLORS.muted }]}> · {c.date}</Text>
+                    </Text>
+                  </View>
+                ))}
               </View>
-            ))}
+            ) : null}
           </View>
         );
       case "certifications":
-        if (!data.certifications || data.certifications.length === 0) return null;
-        const certLabel = data.sectionLabels?.certifications || SECTION_LABELS.CERTIFICATIONS;
+        return null; // rendered beside education
+      case "other":
+        if (!data.other) return null;
         return (
-          <View key="certifications">
-            <Text style={[baseStyles.sectionTitle, { color: c.primary }]}>{certLabel}</Text>
-            {data.certifications.map((cert, idx) => (
-              <View key={idx} style={baseStyles.certRow} wrap={false}>
-                <Text style={[baseStyles.bulletPoint, { color: c.primary }]}>›</Text>
-                <Text style={baseStyles.bulletText}>
-                  <Text style={baseStyles.certName}>{cert.name}</Text>
-                  {cert.date ? ` · ${cert.date}` : ""}
-                </Text>
+          <View key={id} style={{ marginTop: 8 }}>
+            <Text style={{ fontSize: 9, fontFamily: "Inter" }}>
+              <Text style={styles.bold}>{labels.other || data.other.label}</Text>:{" "}
+              {rich(data.other.value)}
+            </Text>
+          </View>
+        );
+      default: {
+        const sec = data.customSections?.find((s) => s.id === id);
+        if (!sec) return null;
+        return (
+          <View key={id}>
+            {head(sec.title)}
+            {sec.content ? <Text style={styles.summaryText}>{rich(sec.content)}</Text> : null}
+            {sec.bulletPoints?.map((bp, i) => (
+              <View key={i} style={styles.bulletPoint}>
+                <Text style={styles.bullet}>›</Text>
+                <Text style={styles.bulletContent}>{rich(bp)}</Text>
               </View>
             ))}
           </View>
         );
-      case "other":
-        if (!data.other) return null;
-        const otherLabel = data.sectionLabels?.other || data.other.label;
-        return (
-          <View key="other" wrap={false}>
-            <Text style={[baseStyles.sectionTitle, { color: c.primary }]}>{otherLabel}</Text>
-            <Text style={baseStyles.summaryText}>
-              {renderBulletHtml(data.other.value, baseStyles.boldText)}
-            </Text>
-          </View>
-        );
-      default:
-        // Render custom sections
-        const customSec = data.customSections?.find((s) => s.id === sectionId);
-        if (customSec) {
-          if (
-            !customSec.content &&
-            (!customSec.bulletPoints || customSec.bulletPoints.length === 0)
-          )
-            return null;
-          return (
-            <View key={customSec.id}>
-              <Text style={[baseStyles.sectionTitle, { color: c.primary }]}>{customSec.title}</Text>
-              {customSec.content && (
-                <View style={[baseStyles.summaryContainer, { borderLeftColor: c.primary }]}>
-                  <Text style={baseStyles.summaryText}>
-                    {renderBulletHtml(customSec.content, baseStyles.boldText)}
-                  </Text>
-                </View>
-              )}
-              {customSec.bulletPoints && customSec.bulletPoints.length > 0 && (
-                <View style={{ marginTop: 4 }}>
-                  {customSec.bulletPoints.map((bp, bidx) => (
-                    <View key={bidx} style={baseStyles.bulletRow}>
-                      <Text style={[baseStyles.bulletPoint, { color: c.primary }]}>›</Text>
-                      <Text style={baseStyles.bulletText}>
-                        {renderBulletHtml(bp, baseStyles.boldText)}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              )}
-            </View>
-          );
-        }
-        return null;
+      }
     }
   };
 
   return (
     <Document title={`${data.name || "CV"} - CV`} author={data.name}>
-      <Page size="A4" style={baseStyles.page}>
-        <DocumentHeader data={data} colors={c} />
-        {orderedSectionIds.map((sectionId) => renderSection(sectionId))}
+      <Page size="A4" style={styles.page}>
+        <DocumentHeader data={data} />
+        {getOrderedSectionIds(data).map(renderSection)}
+        <Text
+          style={{
+            position: "absolute",
+            bottom: 10,
+            left: 42,
+            right: 42,
+            textAlign: "center",
+            fontSize: 7.5,
+            color: COLORS.light,
+          }}
+          render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`}
+          fixed
+        />
       </Page>
     </Document>
   );
@@ -426,23 +244,19 @@ export const ModernCV = ({ data, colors }: { data: CVData; colors?: ColorPalette
 export const ModernCoverLetter = ({
   content,
   data,
-  colors,
 }: {
   content?: string;
   data: CVData;
   colors?: ColorPalette;
-}) => {
-  const c = colors || COLOR_THEMES[DEFAULT_THEME];
-  return (
-    <Document title={`${data.name || "Cover"} - Cover Letter`} author={data.name}>
-      <Page size="A4" style={baseStyles.page}>
-        <DocumentHeader data={data} colors={c} />
-        <View style={{ marginTop: 24 }}>
-          <Text style={{ fontSize: 11, lineHeight: 1.8, color: "#2d3748" }}>
-            {content || DEFAULT_COVER_LETTER(data.name)}
-          </Text>
-        </View>
-      </Page>
-    </Document>
-  );
-};
+}) => (
+  <Document title={`${data.name || "Cover"} - Cover Letter`} author={data.name}>
+    <Page size="A4" style={styles.page}>
+      <DocumentHeader data={data} />
+      <View style={{ marginTop: 24 }}>
+        <Text style={{ fontSize: 10, lineHeight: 1.8 }}>
+          {content || DEFAULT_COVER_LETTER(data.name)}
+        </Text>
+      </View>
+    </Page>
+  </Document>
+);
