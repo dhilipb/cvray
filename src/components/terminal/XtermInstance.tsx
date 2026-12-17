@@ -13,6 +13,7 @@ import {
   type ServerTerminalMessage,
   type TerminalSessionStatus,
 } from "./terminalDockTypes";
+import { attachTerminalInput } from "./xtermInput";
 import { decodeBase64Bytes, XTERM_THEME } from "./xtermConfig";
 
 /* --------- Types --------- */
@@ -98,45 +99,7 @@ export function XtermInstance({
 
     const unregister = registerSender(agent, sendInput);
 
-    /* --------- Mac Shortcuts: Cmd+Backspace / Cmd+Arrows / Opt+Backspace --------- */
-
-    term.attachCustomKeyEventHandler((e) => {
-      if (e.type !== "keydown") return true;
-      const seq = e.metaKey
-        ? { Backspace: "\x15", ArrowLeft: "\x01", ArrowRight: "\x05" }[e.key]
-        : e.altKey && e.key === "Backspace"
-          ? "\x17"
-          : undefined;
-      if (seq === undefined) return true;
-      sendInput(seq);
-      return false;
-    });
-
-    /* --------- Image Paste: save file, type its path --------- */
-
-    const onPaste = (e: ClipboardEvent) => {
-      const items = e.clipboardData?.items;
-      if (!items) return;
-      for (let i = 0; i < items.length; i += 1) {
-        const item = items[i];
-        if (!item.type.startsWith("image/")) continue;
-        const file = item.getAsFile();
-        if (!file) continue;
-        e.preventDefault();
-        e.stopPropagation();
-        void fetch("/api/terminal/paste-image", {
-          method: "POST",
-          headers: { "Content-Type": file.type },
-          body: file,
-        })
-          .then((res) => (res.ok ? (res.json() as Promise<{ path: string }>) : null))
-          .then((json) => {
-            if (json) sendInput(`${json.path} `);
-          });
-        return;
-      }
-    };
-    container.addEventListener("paste", onPaste, true);
+    const detachInput = attachTerminalInput(term, container, sendInput);
     const dataDisposable = term.onData((data) => sendInput(data));
     const resizeDisposable = term.onResize(({ cols, rows }) => sendResize(cols, rows));
 
@@ -190,7 +153,7 @@ export function XtermInstance({
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       observer.disconnect();
-      container.removeEventListener("paste", onPaste, true);
+      detachInput();
       unregister();
       dataDisposable.dispose();
       resizeDisposable.dispose();
