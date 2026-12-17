@@ -14,6 +14,7 @@ import "@fontsource/outfit/800.css";
 export const metadata: Metadata = {
   title: { default: "CVRay", template: "%s · CVRay" },
   description: "Tailor your CV to every job with AI and track your applications in one place.",
+  icons: { apple: "/icons/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "CVRay", statusBarStyle: "black-translucent" },
 };
 
