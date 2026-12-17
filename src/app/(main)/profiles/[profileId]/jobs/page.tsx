@@ -5,8 +5,8 @@ import {
   Box,
   Typography,
   Button,
-  Grid,
   Alert,
+  IconButton,
   InputAdornment,
   FormControl,
   InputLabel,
@@ -23,7 +23,6 @@ import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import SearchIcon from "@mui/icons-material/Search";
-import SortIcon from "@mui/icons-material/Sort";
 import WorkOutlineIcon from "@mui/icons-material/WorkOutlined";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -56,7 +55,6 @@ export default function JobsPage({ params }: { params: Promise<{ profileId: stri
   const router = useRouter();
   const { profileId } = use(params);
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [profileName, setProfileName] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -79,6 +77,7 @@ export default function JobsPage({ params }: { params: Promise<{ profileId: stri
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingJob, setEditingJob] = useState<Job | null>(null);
   const [deletingJob, setDeletingJob] = useState<Job | null>(null);
+  const [tailorJob, setTailorJob] = useState<Job | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   /* --------- Search, Filter, Sort State --------- */
@@ -93,7 +92,6 @@ export default function JobsPage({ params }: { params: Promise<{ profileId: stri
       const data = await res.json();
       if (res.ok && data.success) {
         setJobs(data.jobs);
-        setProfileName(data.profileName || "");
       } else {
         setError(data.error || "Failed to fetch jobs");
       }
@@ -202,90 +200,43 @@ export default function JobsPage({ params }: { params: Promise<{ profileId: stri
 
   return (
     <Box>
-      <Button
-        size="small"
-        startIcon={<ArrowBackIcon />}
-        onClick={() => router.push("/profiles")}
-        sx={{
-          color: "text.secondary",
-          mb: 0,
-          "&:hover": { color: "text.primary", boxShadow: "none" },
-        }}
-      >
-        Back to Profiles
-      </Button>
-
-      {/* Header with Edit Profile and Track New Job Actions */}
       <Stack
-        direction={{ xs: "column", sm: "row" }}
-        spacing={1}
-        sx={{
-          justifyContent: "space-between",
-          alignItems: { xs: "stretch", sm: "center" },
-          mb: 0.5,
-        }}
+        direction="row"
+        sx={{ alignItems: "center", gap: 1, mb: 1, borderBottom: 1, borderColor: "divider" }}
       >
-        <Typography
-          variant="h5"
-          component="h1"
+        <IconButton
+          size="small"
+          aria-label="Back to profiles"
+          onClick={() => router.push("/profiles")}
+          sx={{ color: "text.secondary" }}
+        >
+          <ArrowBackIcon fontSize="small" />
+        </IconButton>
+        <Tabs
+          value={tab}
+          onChange={(_, v) => setTab(v)}
+          sx={{ flexGrow: 1, minHeight: 36, "& .MuiTab-root": { minHeight: 36, py: 0 } }}
+        >
+          <Tab value="jobs" label="Applications" />
+          <Tab value="cv" label="CV" />
+        </Tabs>
+        <Button
+          size="small"
+          variant="outlined"
+          startIcon={<EditIcon />}
+          onClick={() => router.push(`/profiles/${profileId}/edit`)}
           sx={{
-            fontWeight: 800,
-            fontFamily: '"Outfit", sans-serif',
-            color: "text.primary",
-            fontSize: { xs: "1.25rem", sm: "1.5rem" },
-            wordBreak: "break-word",
+            borderColor: "rgba(16, 185, 129, 0.4)",
+            color: "#10b981",
+            "&:hover": { borderColor: "#10b981", bgcolor: "rgba(16, 185, 129, 0.05)" },
           }}
         >
-          {loading ? (
-            <Skeleton width={280} />
-          ) : profileName ? (
-            `${profileName} Applications`
-          ) : (
-            "Job Tracking"
-          )}
-        </Typography>
-        <Stack direction="row" spacing={1}>
-          <Button
-            size="small"
-            variant="outlined"
-            startIcon={<EditIcon />}
-            onClick={() => router.push(`/profiles/${profileId}/edit`)}
-            sx={{
-              flex: { xs: 1, sm: "none" },
-              borderColor: "rgba(16, 185, 129, 0.4)",
-              color: "#10b981",
-              "&:hover": { borderColor: "#10b981", bgcolor: "rgba(16, 185, 129, 0.05)" },
-            }}
-          >
-            Edit Profile
-          </Button>
-          <Button
-            size="small"
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={openCreate}
-            sx={{
-              flex: { xs: 1, sm: "none" },
-            }}
-          >
-            Track New Job
-          </Button>
-        </Stack>
+          Edit
+        </Button>
+        <Button size="small" variant="contained" startIcon={<AddIcon />} onClick={openCreate}>
+          Track Job
+        </Button>
       </Stack>
-
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
-        Keep track of all your applications for this profile. Add a job description to instantly
-        tailor a CV and cover letter using AI.
-      </Typography>
-
-      <Tabs
-        value={tab}
-        onChange={(_, v) => setTab(v)}
-        sx={{ mb: 1, minHeight: 36, "& .MuiTab-root": { minHeight: 36, py: 0 } }}
-      >
-        <Tab value="jobs" label="Applications" />
-        <Tab value="cv" label="CV" />
-      </Tabs>
 
       {tab === "cv" && (
         <Box sx={{ mb: 1 }}>
@@ -334,20 +285,12 @@ export default function JobsPage({ params }: { params: Promise<{ profileId: stri
 
           {/* Status pipeline chips + search/sort */}
           {!loading && jobs.length > 0 && (
-            <Box
-              sx={{
-                mb: 1.5,
-                p: 2,
-                bgcolor: "rgba(255,255,255,0.02)",
-                borderRadius: 2,
-                border: "1px solid rgba(255,255,255,0.05)",
-              }}
-            >
+            <Stack direction="row" sx={{ flexWrap: "wrap", alignItems: "center", gap: 1, mb: 1.5 }}>
               <Stack
                 direction="row"
                 role="group"
                 aria-label="Filter by status"
-                sx={{ flexWrap: "wrap", gap: 1, mb: 1 }}
+                sx={{ flexWrap: "wrap", gap: 0.5, flexGrow: 1 }}
               >
                 {statusChips.map((s) => {
                   const selected = statusFilter === s;
@@ -355,6 +298,7 @@ export default function JobsPage({ params }: { params: Promise<{ profileId: stri
                   return (
                     <Chip
                       key={s}
+                      size="small"
                       label={`${s} · ${counts[s] ?? 0}`}
                       onClick={() => setStatusFilter(s)}
                       aria-pressed={selected}
@@ -370,53 +314,40 @@ export default function JobsPage({ params }: { params: Promise<{ profileId: stri
                   );
                 })}
               </Stack>
-              <Grid container spacing={1.5} sx={{ alignItems: "center" }}>
-                <Grid size={{ xs: 12, md: 8 }}>
-                  <TextField
-                    fullWidth
-                    size="small"
-                    placeholder="Search by role, company or notes..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    slotProps={{
-                      htmlInput: { "aria-label": "Search applications" },
-                      input: {
-                        startAdornment: (
-                          <InputAdornment position="start">
-                            <SearchIcon sx={{ color: "text.secondary", fontSize: 20 }} />
-                          </InputAdornment>
-                        ),
-                      },
-                    }}
-                    sx={{ "& .MuiOutlinedInput-root": { bgcolor: "background.paper" } }}
-                  />
-                </Grid>
-                <Grid size={{ xs: 12, md: 4 }}>
-                  <FormControl fullWidth size="small">
-                    <InputLabel id="sort-by-label">Sort By</InputLabel>
-                    <Select
-                      labelId="sort-by-label"
-                      id="sort-by"
-                      value={sortBy}
-                      label="Sort By"
-                      onChange={(e) => setSortBy(e.target.value)}
-                      startAdornment={
-                        <InputAdornment position="start">
-                          <SortIcon sx={{ color: "text.secondary", fontSize: 20, mr: 1 }} />
-                        </InputAdornment>
-                      }
-                      sx={{ bgcolor: "background.paper" }}
-                    >
-                      <MenuItem value="newest">Date Added (Newest)</MenuItem>
-                      <MenuItem value="oldest">Date Added (Oldest)</MenuItem>
-                      <MenuItem value="updated">Recently Updated</MenuItem>
-                      <MenuItem value="company">Company (A-Z)</MenuItem>
-                      <MenuItem value="role">Role (A-Z)</MenuItem>
-                    </Select>
-                  </FormControl>
-                </Grid>
-              </Grid>
-            </Box>
+              <TextField
+                size="small"
+                placeholder="Search..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                slotProps={{
+                  htmlInput: { "aria-label": "Search applications" },
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchIcon sx={{ color: "text.secondary", fontSize: 18 }} />
+                      </InputAdornment>
+                    ),
+                  },
+                }}
+                sx={{ width: { xs: "100%", sm: 200 } }}
+              />
+              <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 170 } }}>
+                <InputLabel id="sort-by-label">Sort By</InputLabel>
+                <Select
+                  labelId="sort-by-label"
+                  id="sort-by"
+                  value={sortBy}
+                  label="Sort By"
+                  onChange={(e) => setSortBy(e.target.value)}
+                >
+                  <MenuItem value="newest">Date Added (Newest)</MenuItem>
+                  <MenuItem value="oldest">Date Added (Oldest)</MenuItem>
+                  <MenuItem value="updated">Recently Updated</MenuItem>
+                  <MenuItem value="company">Company (A-Z)</MenuItem>
+                  <MenuItem value="role">Role (A-Z)</MenuItem>
+                </Select>
+              </FormControl>
+            </Stack>
           )}
 
           {/* Jobs List */}
@@ -479,8 +410,9 @@ export default function JobsPage({ params }: { params: Promise<{ profileId: stri
         open={dialogOpen}
         profileId={profileId}
         job={editingJob}
-        onClose={(success) => {
+        onClose={(success, created) => {
           setDialogOpen(false);
+          if (success && !editingJob && created?.jobDescription) setTailorJob(created);
           if (success) {
             setToast({
               message: editingJob ? "Application updated" : "Application added",
@@ -489,6 +421,26 @@ export default function JobsPage({ params }: { params: Promise<{ profileId: stri
             fetchJobs();
           }
         }}
+      />
+
+      <ConfirmDialog
+        open={!!tailorJob}
+        title="Tailor your CV?"
+        message={
+          tailorJob && (
+            <>
+              Added <strong>{tailorJob.role}</strong> at <strong>{tailorJob.company}</strong>. Want
+              AI to update your CV to match this job description?
+            </>
+          )
+        }
+        confirmLabel="Yes, tailor it"
+        onConfirm={() => {
+          const id = tailorJob?.id;
+          setTailorJob(null);
+          if (id) router.push(`/profiles/${profileId}/jobs/${id}/cv?tailor=1`);
+        }}
+        onClose={() => setTailorJob(null)}
       />
 
       <ConfirmDialog

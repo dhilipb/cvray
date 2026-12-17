@@ -24,7 +24,7 @@ interface NewJobDialogProps {
   profileId: string;
   /** When set, the dialog edits this job instead of creating a new one. */
   job?: Job | null;
-  onClose: (success?: boolean) => void;
+  onClose: (success?: boolean, job?: Job) => void;
 }
 
 const emptyForm = {
@@ -44,6 +44,7 @@ export function NewJobDialog({ open, profileId, job, onClose }: NewJobDialogProp
   const [saving, setSaving] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
+  const [extracting, setExtracting] = useState(false);
 
   // Reset the form each time the dialog opens (prefilled in edit mode)
   useEffect(() => {
@@ -65,6 +66,32 @@ export function NewJobDialog({ open, profileId, job, onClose }: NewJobDialogProp
 
   const set = (key: keyof typeof emptyForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm({ ...form, [key]: e.target.value });
+
+  // Pasting a JD into an untouched create form fills company + title via AI.
+  const extractFromJd = async (jobDescription: string) => {
+    if (isEdit || form.company || form.role || !jobDescription.trim()) return;
+    setExtracting(true);
+    try {
+      const res = await fetch(`/api/profiles/${profileId}/jobs/extract`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jobDescription }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setForm((f) => ({
+          ...f,
+          jobDescription,
+          company: f.company || data.company,
+          role: f.role || data.role,
+        }));
+      }
+    } catch (err) {
+      console.error(err); // best effort: user can still type the fields
+    } finally {
+      setExtracting(false);
+    }
+  };
 
   const urlInvalid = !!form.url && !/^https?:\/\//i.test(form.url.trim());
   const canSubmit = !saving && !!form.company.trim() && !!form.role.trim() && !urlInvalid;
@@ -89,7 +116,7 @@ export function NewJobDialog({ open, profileId, job, onClose }: NewJobDialogProp
       );
       const data = await res.json();
       if (res.ok && data.success) {
-        onClose(true);
+        onClose(true, data.job);
       } else {
         setDialogError(data.error || `Failed to ${isEdit ? "update" : "create"} job`);
       }
@@ -132,7 +159,6 @@ export function NewJobDialog({ open, profileId, job, onClose }: NewJobDialogProp
               <TextField
                 fullWidth
                 required
-                autoFocus
                 label="Company Name"
                 value={form.company}
                 onChange={set("company")}
@@ -180,6 +206,7 @@ export function NewJobDialog({ open, profileId, job, onClose }: NewJobDialogProp
 
           <TextField
             fullWidth
+            autoFocus={!isEdit}
             label="Job Description"
             multiline
             minRows={isEdit ? 4 : 6}
@@ -187,10 +214,13 @@ export function NewJobDialog({ open, profileId, job, onClose }: NewJobDialogProp
             placeholder="Paste the job description here so AI can analyze and tailor your CV..."
             value={form.jobDescription}
             onChange={set("jobDescription")}
+            onPaste={(e) => void extractFromJd(e.clipboardData.getData("text"))}
             helperText={
-              isEdit
-                ? "Editing the description does not regenerate the tailored CV."
-                : "Optional. With a description, AI drafts a tailored cover letter (takes a few seconds)."
+              extracting
+                ? "Reading company and job title..."
+                : isEdit
+                  ? "Editing the description does not regenerate the tailored CV."
+                  : "Optional. With a description, AI drafts a tailored cover letter (takes a few seconds)."
             }
           />
 

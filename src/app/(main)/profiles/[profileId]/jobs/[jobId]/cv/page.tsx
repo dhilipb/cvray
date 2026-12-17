@@ -412,6 +412,16 @@ export default function JobCVPage({
 
   const askAi = useCallback((text: string) => setPromptRequest({ text, nonce: Date.now() }), []);
 
+  // Arrived from "Tailor your CV?" on the jobs page: kick off tailoring once.
+  useEffect(() => {
+    if (loading || !job || new URLSearchParams(window.location.search).get("tailor") !== "1")
+      return;
+    router.replace(`/profiles/${profileId}/jobs/${jobId}/cv`);
+    askAi(
+      "Tailor my CV to match this job description: rewrite the summary and adjust experience bullets and skills to cover the key requirements and missing keywords. Don't invent experience.",
+    );
+  }, [loading, job, router, profileId, jobId, askAi]);
+
   // Warn before leaving with unsaved edits; flush on unmount.
   useEffect(() => {
     const handler = (e: BeforeUnloadEvent) => {
