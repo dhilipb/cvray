@@ -1,51 +1,28 @@
-import fonts from "google-fonts-complete";
+// Static TTF URLs (resolved once from google-fonts-complete) instead of bundling the whole
+// multi-MB font database into the client just to look up nine URLs.
+const GS = "https://fonts.gstatic.com/s";
+const FONT_URLS: Record<string, { regular: string; bold: string; italic: string }> = {
+  Inter: {
+    regular: `${GS}/inter/v13/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuLyfAZFhjQ.ttf`,
+    bold: `${GS}/inter/v13/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuFuYAZFhjQ.ttf`,
+    // Inter ships no static italic TTF; regular is the same fallback the library lookup used
+    italic: `${GS}/inter/v13/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuLyfAZFhjQ.ttf`,
+  },
+  "Playfair Display": {
+    regular: `${GS}/playfairdisplay/v36/nuFvD-vYSZviVYUb_rj3ij__anPXJzDwcbmjWBN2PKdFvXDZbtY.ttf`,
+    bold: `${GS}/playfairdisplay/v36/nuFvD-vYSZviVYUb_rj3ij__anPXJzDwcbmjWBN2PKeiunDZbtY.ttf`,
+    italic: `${GS}/playfairdisplay/v36/nuFRD-vYSZviVYUb_rj3ij__anPXDTnCjmHKM4nYO7KN_qiTXt_A_A.ttf`,
+  },
+  Lora: {
+    regular: `${GS}/lora/v32/0QI6MX1D_JOuGQbT0gvTJPa787weuxJPkqg.ttf`,
+    bold: `${GS}/lora/v32/0QI6MX1D_JOuGQbT0gvTJPa787z5vBJPkqg.ttf`,
+    italic: `${GS}/lora/v32/0QI8MX1D_JOuMw_hLdO6T2wV9KnW-MoFoqF2mQ.ttf`,
+  },
+};
 
-/**
- * Retrieves the direct TTF URL for a given Google Font using the google-fonts-complete library.
- * This library contains a comprehensive list of Google Fonts and their sources.
- *
- * @param family The font family name (e.g., 'Inter', 'Lora')
- * @param weight The font weight (e.g., 400, 700)
- * @param italic Whether to get the italic version
- * @returns The direct TTF URL from Google's static servers
- */
-export async function getGoogleFontUrl(
-  family: string,
-  weight: number = 400,
-  italic: boolean = false,
-): Promise<string> {
-  try {
-    // The library exports a single object where keys are font family names
-    const allFonts = fonts as Record<
-      string,
-      {
-        variants?: Record<string, Record<string, { url?: { ttf?: string } }>>;
-      }
-    >;
-    const font = allFonts[family];
-
-    if (!font) {
-      throw new Error(`Font ${family} not found in google-fonts-complete library`);
-    }
-
-    const style = italic ? "italic" : "normal";
-    const variant = font.variants?.[style]?.[weight.toString()];
-
-    if (!variant || !variant.url || !variant.url.ttf) {
-      // Fallback to normal 400 if specific weight/style is missing
-      const fallback = font.variants?.normal?.["400"];
-      if (fallback && fallback.url && fallback.url.ttf) {
-        return fallback.url.ttf;
-      }
-      throw new Error(`TTF URL not found for ${family} ${weight} ${style}`);
-    }
-
-    return variant.url.ttf;
-  } catch (error: unknown) {
-    console.error(`Error loading font ${family}:`, error);
-
-    // Final static fallback for robustness
-    const id = family.toLowerCase().replace(/\s+/g, "");
-    return `https://fonts.gstatic.com/s/${id}/v1/regular.ttf`;
-  }
+export function getGoogleFontUrl(family: string, weight = 400, italic = false): string {
+  const font = FONT_URLS[family];
+  if (!font) throw new Error(`Font ${family} is not registered in FONT_URLS`);
+  if (italic) return font.italic;
+  return weight >= 700 ? font.bold : font.regular;
 }

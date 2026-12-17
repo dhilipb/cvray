@@ -40,19 +40,7 @@ import { parseCv } from "@/lib/cv/mutations";
 import { computeAtsMatch } from "@/lib/cv/ats";
 import { buildPdfFileName } from "@/lib/cv/filename";
 import dynamic from "next/dynamic";
-import {
-  ModernCV,
-  ModernCoverLetter,
-  MinimalistCV,
-  MinimalistCoverLetter,
-  ProfessionalCV,
-  ProfessionalCoverLetter,
-  CreativeCV,
-  CreativeCoverLetter,
-  COLOR_THEMES,
-  DEFAULT_THEME,
-  type ThemeId,
-} from "@/components/cv/templates";
+import { COLOR_THEMES, DEFAULT_THEME, type ThemeId } from "@/components/cv/templates/themes";
 import HistoryEduIcon from "@mui/icons-material/HistoryEdu";
 
 import CropFreeIcon from "@mui/icons-material/CropFree";
@@ -63,29 +51,21 @@ const TEMPLATES = {
   modern: {
     id: "modern",
     name: "Modern",
-    cv: ModernCV,
-    coverLetter: ModernCoverLetter,
     icon: HistoryEduIcon,
   },
   minimalist: {
     id: "minimalist",
     name: "Minimalist",
-    cv: MinimalistCV,
-    coverLetter: MinimalistCoverLetter,
     icon: CropFreeIcon,
   },
   professional: {
     id: "professional",
     name: "Professional",
-    cv: ProfessionalCV,
-    coverLetter: ProfessionalCoverLetter,
     icon: BusinessCenterIcon,
   },
   creative: {
     id: "creative",
     name: "Creative",
-    cv: CreativeCV,
-    coverLetter: CreativeCoverLetter,
     icon: ColorLensIcon,
   },
 };
@@ -97,7 +77,8 @@ const AUTOSAVE_DELAY_MS = 800;
 
 type SaveStatus = "saved" | "unsaved" | "saving" | "error";
 
-const PDFViewer = dynamic(() => import("@react-pdf/renderer").then((mod) => mod.PDFViewer), {
+// react-pdf and the templates load in their own chunk, after the editor is interactive
+const PdfPreview = dynamic(() => import("@/components/cv/PdfPreview"), {
   ssr: false,
   loading: () => (
     <Box
@@ -115,18 +96,6 @@ const PDFViewer = dynamic(() => import("@react-pdf/renderer").then((mod) => mod.
     </Box>
   ),
 });
-
-const PDFDownloadLink = dynamic(
-  () => import("@react-pdf/renderer").then((mod) => mod.PDFDownloadLink),
-  {
-    ssr: false,
-    loading: () => (
-      <Button variant="outlined" size="small" disabled>
-        Loading...
-      </Button>
-    ),
-  },
-);
 
 /* --------- Job Details Tab --------- */
 
@@ -289,6 +258,7 @@ export default function JobCVPage({
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
   const [aiBusy, setAiBusy] = useState(false);
   const [promptRequest, setPromptRequest] = useState<ChatPromptRequest | null>(null);
+  const [downloading, setDownloading] = useState(false);
 
   // Refs so async save logic always sees the latest state.
   const cvRef = useRef<CVData | null>(null);
@@ -496,9 +466,6 @@ export default function JobCVPage({
 
   if (!localCvData || !job) return null;
 
-  const CVComponent = TEMPLATES[templateId].cv;
-  const CoverLetterComponent = TEMPLATES[templateId].coverLetter;
-  const colors = COLOR_THEMES[themeId];
   const cvFileName = buildPdfFileName([localCvData.name, job.company, job.role], "CV");
   const letterFileName = buildPdfFileName(
     [localCvData.name, job.company, job.role],
@@ -507,10 +474,21 @@ export default function JobCVPage({
   const lastChange = history[history.length - 1];
   const showToolbar = tabValue === 0 || tabValue === 1;
 
-  const cvDocument = <CVComponent data={localCvData} colors={colors} />;
-  const letterDocument = (
-    <CoverLetterComponent content={localCvData.coverLetter} data={localCvData} colors={colors} />
-  );
+  const handleDownload = async () => {
+    setDownloading(true);
+    try {
+      const { downloadPdf } = await import("@/components/cv/PdfPreview");
+      await downloadPdf(
+        tabValue === 0 ? "cv" : "letter",
+        localCvData,
+        tabValue === 0 ? cvFileName : letterFileName,
+      );
+    } catch (e) {
+      console.error("PDF download failed:", e);
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   return (
     <Box sx={{ height: "100%", display: "flex", flexDirection: "column", minHeight: 0 }}>
@@ -784,28 +762,20 @@ export default function JobCVPage({
                   </Box>
                 </Box>
 
-                <PDFDownloadLink
-                  document={tabValue === 0 ? cvDocument : letterDocument}
-                  fileName={tabValue === 0 ? cvFileName : letterFileName}
-                  style={{ textDecoration: "none" }}
+                <Button
+                  variant="contained"
+                  size="small"
+                  startIcon={<FileDownloadIcon />}
+                  sx={{ bgcolor: "#10b981", "&:hover": { bgcolor: "#059669" }, px: 2 }}
+                  disabled={downloading}
+                  onClick={handleDownload}
                 >
-                  {({ loading }: { loading: boolean }) => (
-                    <Button
-                      component="span"
-                      variant="contained"
-                      size="small"
-                      startIcon={<FileDownloadIcon />}
-                      sx={{ bgcolor: "#10b981", "&:hover": { bgcolor: "#059669" }, px: 2 }}
-                      disabled={loading}
-                    >
-                      {loading
-                        ? "Preparing..."
-                        : tabValue === 0
-                          ? "Download CV"
-                          : "Download Letter"}
-                    </Button>
-                  )}
-                </PDFDownloadLink>
+                  {downloading
+                    ? "Preparing..."
+                    : tabValue === 0
+                      ? "Download CV"
+                      : "Download Letter"}
+                </Button>
               </Box>
             )}
 
@@ -819,11 +789,7 @@ export default function JobCVPage({
                 overflow: "auto",
               }}
             >
-              {tabValue === 0 && (
-                <PDFViewer width="100%" height="100%" style={{ border: "none", borderRadius: 0 }}>
-                  {cvDocument}
-                </PDFViewer>
-              )}
+              {tabValue === 0 && <PdfPreview kind="cv" data={localCvData} />}
               {tabValue === 1 && (
                 <Box
                   sx={{
@@ -856,13 +822,7 @@ export default function JobCVPage({
                     />
                   </Box>
                   <Box sx={{ flexGrow: 1, minHeight: 500 }}>
-                    <PDFViewer
-                      width="100%"
-                      height="100%"
-                      style={{ border: "none", borderRadius: 0 }}
-                    >
-                      {letterDocument}
-                    </PDFViewer>
+                    <PdfPreview kind="letter" data={localCvData} />
                   </Box>
                 </Box>
               )}

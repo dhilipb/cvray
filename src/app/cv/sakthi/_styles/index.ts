@@ -12,11 +12,9 @@ Font.registerHyphenationCallback((word) => [word]);
  * Helper to register a Google Font family with standard weights.
  */
 const registerFontFamily = async (family: string) => {
-  const [regular, bold, italic] = await Promise.all([
-    getGoogleFontUrl(family, 400),
-    getGoogleFontUrl(family, 700),
-    getGoogleFontUrl(family, 400, true),
-  ]);
+  const regular = getGoogleFontUrl(family, 400);
+  const bold = getGoogleFontUrl(family, 700);
+  const italic = getGoogleFontUrl(family, 400, true);
 
   Font.register({
     family,
