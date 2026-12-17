@@ -28,8 +28,12 @@ export async function GET(
         id: profileId,
         userId: userId,
       },
-      include: {
+      // Only the name is needed; don't drag the CV text/JSON out of the DB
+      select: {
+        name: true,
         JobApplications: {
+          // Tailored CV JSON can be large and the list UI never reads it
+          omit: { tweakedCvJson: true },
           orderBy: {
             appliedAt: "desc",
           },
@@ -81,6 +85,8 @@ export async function POST(
     if (useAi && profile.parsedProfileJson) {
       try {
         const cvData = JSON.parse(profile.parsedProfileJson);
+        // fullText duplicates the structured fields; keep it out of the prompt
+        const { fullText: _fullText, ...promptCv } = cvData;
         const google = createGoogleGenerativeAI({
           apiKey: process.env.GEMINI_API_KEY || "",
         });
@@ -101,7 +107,7 @@ Job Description:
 ${jobDescription}
 
 User CV:
-${JSON.stringify(cvData, null, 2)}`;
+${JSON.stringify(promptCv)}`;
 
         const { text: coverLetter } = await generateText({
           model: google("gemini-2.5-flash"),

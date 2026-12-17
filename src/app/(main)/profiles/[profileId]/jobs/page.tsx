@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, use, useCallback, useMemo } from "react";
+import React, { useState, useEffect, use, useCallback, useMemo, useDeferredValue } from "react";
 import {
   Box,
   Typography,
@@ -27,6 +27,7 @@ import WorkOutlineIcon from "@mui/icons-material/WorkOutlined";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import type { CVData } from "@/lib/types";
+import { parseCv } from "@/lib/cv/mutations";
 import { JobItemRow } from "@/components/cv/JobItemRow";
 import { NewJobDialog } from "@/components/cv/NewJobDialog";
 import { ConfirmDialog } from "@/components/cv/ConfirmDialog";
@@ -68,7 +69,10 @@ export default function JobsPage({ params }: { params: Promise<{ profileId: stri
       .then((r) => r.json())
       .then((d) => {
         if (!d.success) throw new Error(d.error);
-        setCv(JSON.parse(d.profile.parsedProfileJson));
+        // A null/corrupt CV would otherwise leave the skeleton spinning forever
+        const parsed = parseCv(d.profile.parsedProfileJson);
+        if (!parsed) throw new Error("Invalid CV");
+        setCv(parsed);
       })
       .catch(() => setCvError("Could not load CV"));
   }, [tab, cv, profileId]);
@@ -164,8 +168,10 @@ export default function JobsPage({ params }: { params: Promise<{ profileId: stri
     return c;
   }, [jobs]);
 
+  // Typing stays responsive; the filter catches up in a low-priority render
+  const deferredQuery = useDeferredValue(searchQuery);
   const filteredJobs = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     const result = jobs.filter(
       (j) =>
         (statusFilter === "All" || j.status === statusFilter) &&
@@ -182,7 +188,7 @@ export default function JobsPage({ params }: { params: Promise<{ profileId: stri
       return time(b.appliedAt) - time(a.appliedAt);
     });
     return result;
-  }, [jobs, searchQuery, statusFilter, sortBy]);
+  }, [jobs, deferredQuery, statusFilter, sortBy]);
 
   // Include any legacy status not in the pipeline so its jobs stay filterable
   const statusChips = [

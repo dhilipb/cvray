@@ -10,6 +10,8 @@ export async function GET() {
     const profiles = await prisma.userProfile.findMany({
       where: { userId },
       orderBy: { updatedAt: "desc" },
+      // CV text is large and unused by the list UI
+      omit: { originalCvText: true },
       include: { _count: { select: { JobApplications: true } } },
     });
 

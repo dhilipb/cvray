@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { nullIfNotFound, prisma } from "@/lib/prisma";
 import {
-  findOwnedProfile,
   getUserId,
   jsonError,
   parseBody,
@@ -18,7 +17,11 @@ export async function GET(_req: NextRequest, { params }: Params) {
     const userId = await getUserId();
     if (!userId) return unauthorized();
 
-    const profile = await findOwnedProfile(userId, profileId);
+    const profile = await prisma.userProfile.findFirst({
+      where: { id: profileId, userId },
+      // Raw extracted CV text is large and no client reads it
+      omit: { originalCvText: true },
+    });
     if (!profile) return jsonError("Profile not found", 404);
 
     return NextResponse.json({ success: true, profile });

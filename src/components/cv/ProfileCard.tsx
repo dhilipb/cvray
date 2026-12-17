@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import {
   Card,
   CardActionArea,
@@ -34,26 +34,14 @@ interface ProfileCardProps {
 /* --------- ProfileCard Component --------- */
 export function ProfileCard({ profile, onClick, onEdit, onDelete }: ProfileCardProps) {
   const jobCount = profile._count?.JobApplications ?? 0;
-  let cvData: CVData = {
-    name: "",
-    title: "",
-    email: "",
-    phone: "",
-    summary: "",
-    skills: [],
-    experience: [],
-    education: [],
-    certifications: [],
-  };
-
-  try {
-    if (profile.parsedProfileJson) {
-      cvData = JSON.parse(profile.parsedProfileJson);
+  // Parse once per JSON change, not on every render (the CV JSON can be large)
+  const cvData = useMemo((): Partial<CVData> => {
+    try {
+      return JSON.parse(profile.parsedProfileJson || "{}") ?? {};
+    } catch {
+      return {};
     }
-  } catch (error) {
-    console.error("Failed to parse profile JSON", error);
-  }
-
+  }, [profile.parsedProfileJson]);
   const role = cvData.title || "Professional Profile";
   const parts = profile.name.trim().split(/\s+/);
   const initials =
@@ -65,9 +53,9 @@ export function ProfileCard({ profile, onClick, onEdit, onDelete }: ProfileCardP
 
   /* --------- Extract Skills --------- */
   const topSkills: string[] = [];
-  if (cvData.skills) {
+  if (Array.isArray(cvData.skills)) {
     for (const cat of cvData.skills) {
-      if (cat.items) {
+      if (typeof cat?.items === "string") {
         const items = cat.items.split(/, |,/g).filter(Boolean);
         for (const item of items) {
           if (topSkills.length < 4) {
