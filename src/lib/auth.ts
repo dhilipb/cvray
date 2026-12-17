@@ -33,13 +33,13 @@ export const authOptions: NextAuthOptions = {
         if (!credentials?.username || !credentials.password) return null;
         const username = credentials.username.trim().toLowerCase();
         if (isLoginRateLimited(username)) throw new Error("Too many attempts, try again later");
-        const user = await prisma.user.findUnique({ where: { username } });
-        if (
-          !user?.passwordHash ||
-          !(await verifyPassword(credentials.password, user.passwordHash))
-        ) {
-          return null;
-        }
+        const user = await prisma.user.findUnique({
+          where: { username },
+          select: { id: true, username: true, passwordHash: true },
+        });
+        // Always run scrypt so unknown usernames are not distinguishable by response time
+        const ok = await verifyPassword(credentials.password, user?.passwordHash ?? DUMMY_HASH);
+        if (!user?.passwordHash || !ok) return null;
         return { id: user.id, name: user.username };
       },
     }),
@@ -73,6 +73,8 @@ export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16).toString("hex");
   return `${salt}:${(await scryptAsync(password, salt, 64)).toString("hex")}`;
 }
+
+const DUMMY_HASH = `${"0".repeat(32)}:${"0".repeat(128)}`;
 
 async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const [salt, hash] = stored.split(":");

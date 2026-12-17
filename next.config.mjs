@@ -31,9 +31,22 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  reactStrictMode: true,
+  compress: true,
+  experimental: { optimizePackageImports: ["@mui/material", "@mui/icons-material"] },
   transpilePackages: ["@react-pdf/renderer"],
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // sw.js must revalidate on every load so updates ship; the rest of /public gets a day of caching.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
+      {
+        source: "/images/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
+        ],
+      },
+    ];
   },
   webpack: (config, { dev, isServer }) => {
     if (dev && !isServer) {

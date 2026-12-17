@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
-  findOwnedJob,
   getUserId,
   jobUpdateSchema,
   jsonError,
@@ -21,7 +21,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
     // Verify ownership of the profile and job
     const job = await prisma.jobApplication.findFirst({
       where: { id: jobId, userProfileId: profileId, userProfile: { userId } },
-      include: { userProfile: true },
+      include: { userProfile: { select: { parsedProfileJson: true } } },
     });
 
     if (!job) return jsonError("Job application not found", 404);
@@ -42,11 +42,17 @@ export async function PUT(req: NextRequest, { params }: Params) {
     const parsed = await parseBody(req, jobUpdateSchema);
     if ("error" in parsed) return parsed.error;
 
-    if (!(await findOwnedJob(userId, profileId, jobId))) {
-      return jsonError("Job application not found", 404);
-    }
-
-    const job = await prisma.jobApplication.update({ where: { id: jobId }, data: parsed.data });
+    // Ownership folded into the write: one round-trip, no check-then-act race
+    const job = await prisma.jobApplication
+      .update({
+        where: { id: jobId, userProfileId: profileId, userProfile: { userId } },
+        data: parsed.data,
+      })
+      .catch((e: unknown) => {
+        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025") return null;
+        throw e;
+      });
+    if (!job) return jsonError("Job application not found", 404);
 
     return NextResponse.json({ success: true, job });
   } catch (error: unknown) {
@@ -62,11 +68,10 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
     const userId = await getUserId();
     if (!userId) return unauthorized();
 
-    if (!(await findOwnedJob(userId, profileId, jobId))) {
-      return jsonError("Job application not found", 404);
-    }
-
-    await prisma.jobApplication.delete({ where: { id: jobId } });
+    const { count } = await prisma.jobApplication.deleteMany({
+      where: { id: jobId, userProfileId: profileId, userProfile: { userId } },
+    });
+    if (!count) return jsonError("Job application not found", 404);
 
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
