@@ -72,8 +72,9 @@ export const styles = StyleSheet.create({
     borderBottomWidth: 1.5,
     borderBottomColor: COLORS.accent,
     borderBottomStyle: "solid",
-    flexDirection: "column",
-    alignItems: "flex-start",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-end",
     gap: 6,
   },
   name: {
@@ -210,7 +211,6 @@ export const styles = StyleSheet.create({
   dates: {
     fontSize: 8.5,
     fontFamily: "Inter",
-    fontStyle: "italic",
     color: COLORS.muted,
     lineHeight: 1.2,
   },

@@ -13,7 +13,7 @@ export const CVHeader = ({ data, isHeadhunterMode }: CVHeaderProps) => (
   <View style={styles.header}>
     <View>
       <Text style={styles.name}>{isHeadhunterMode ? "Candidate" : data.name}</Text>
-      <Text style={styles.title}>{data.title}</Text>
+      {data.title && <Text style={styles.title}>{data.title}</Text>}
     </View>
 
     <View style={styles.contactRow}>
@@ -26,7 +26,7 @@ export const CVHeader = ({ data, isHeadhunterMode }: CVHeaderProps) => (
           </Link>
         )}
       </View>
-      <Text style={styles.contactSep}>•</Text>
+      <Text style={styles.contactSep}>|</Text>
       <View style={styles.contactItem}>
         {isHeadhunterMode ? (
           <Text style={styles.contactText}>[Phone Hidden]</Text>
@@ -38,7 +38,7 @@ export const CVHeader = ({ data, isHeadhunterMode }: CVHeaderProps) => (
       </View>
       {data.location && (
         <>
-          <Text style={styles.contactSep}>•</Text>
+          <Text style={styles.contactSep}>|</Text>
           <View style={styles.contactItem}>
             <Text style={styles.contactText}>{data.location}</Text>
           </View>
@@ -46,7 +46,7 @@ export const CVHeader = ({ data, isHeadhunterMode }: CVHeaderProps) => (
       )}
       {data.linkedin && (
         <>
-          <Text style={styles.contactSep}>•</Text>
+          <Text style={styles.contactSep}>|</Text>
           <View style={styles.contactItem}>
             {isHeadhunterMode ? (
               <Text style={styles.contactText}>[LinkedIn Hidden]</Text>
