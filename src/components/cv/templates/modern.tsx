@@ -39,24 +39,27 @@ const baseStyles = StyleSheet.create({
     letterSpacing: 1,
     marginBottom: 8,
   },
+  headerRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-end",
+    marginBottom: 6,
+  },
   contactRow: {
     flexDirection: "row",
     flexWrap: "wrap",
+    justifyContent: "flex-end",
     fontSize: 9,
     color: "#666666",
-    marginBottom: 12,
-    alignItems: "center",
+    maxWidth: "55%",
   },
   contactItem: {
-    marginRight: 8,
+    marginLeft: 10,
+    color: "#666666",
+    textDecoration: "underline",
   },
-  contactSeparator: {
-    marginRight: 8,
-    color: "#cccccc",
-  },
-  link: {
-    textDecoration: "none",
-    color: "#333333",
+  contactPlain: {
+    marginLeft: 10,
   },
   divider: {
     borderBottomWidth: 1.5,
@@ -126,14 +129,18 @@ const baseStyles = StyleSheet.create({
     fontSize: 9,
   },
   expCompany: {
-    color: "#666666",
-    fontWeight: 600,
+    color: "#888888",
+    fontWeight: 700,
     fontSize: 10,
     marginBottom: 6,
+  },
+  expClient: {
+    fontWeight: 700,
   },
   expClientLabel: {
     fontStyle: "italic",
     fontWeight: 400,
+    color: "#666666",
   },
   bulletRow: {
     flexDirection: "row",
@@ -188,26 +195,58 @@ const baseStyles = StyleSheet.create({
 
 const DocumentHeader = ({ data, colors }: { data: CVData; colors: ColorPalette }) => (
   <View style={baseStyles.header}>
-    <Text style={baseStyles.name}>{data.name}</Text>
-    <Text style={[baseStyles.title, { color: colors.primary }]}>{data.title}</Text>
-    <View style={baseStyles.contactRow}>
-      {data.email && <Text style={baseStyles.contactItem}>{data.email}</Text>}
-      {data.email && data.phone && <Text style={baseStyles.contactSeparator}>•</Text>}
-      {data.phone && <Text style={baseStyles.contactItem}>{data.phone}</Text>}
-      {data.phone && data.location && <Text style={baseStyles.contactSeparator}>•</Text>}
-      {data.location && <Text style={baseStyles.contactItem}>{data.location}</Text>}
-      {data.location && data.linkedin && <Text style={baseStyles.contactSeparator}>•</Text>}
-      {data.linkedin && (
-        <Link style={baseStyles.link} src={formatLinkUrl(data.linkedin)}>
-          {formatDisplayUrl(data.linkedin)}
-        </Link>
-      )}
+    <View style={baseStyles.headerRow}>
+      <Text style={baseStyles.name}>{data.name}</Text>
+      <View style={baseStyles.contactRow}>
+        {data.email && <Text style={baseStyles.contactItem}>{data.email}</Text>}
+        {data.phone && <Text style={baseStyles.contactItem}>{data.phone}</Text>}
+        {data.location && <Text style={baseStyles.contactPlain}>{data.location}</Text>}
+        {data.linkedin && (
+          <Link style={baseStyles.contactItem} src={formatLinkUrl(data.linkedin)}>
+            {formatDisplayUrl(data.linkedin)}
+          </Link>
+        )}
+      </View>
     </View>
     <View style={[baseStyles.divider, { borderBottomColor: colors.primary }]} />
   </View>
 );
 
-/* --------- Modern CV --------- */
+/* --------- Experience Header --------- */
+
+const isGrouped = (data: CVData, idx: number) =>
+  idx > 0 && data.experience[idx - 1].role === data.experience[idx].role;
+
+const ExpHeader = ({
+  exp,
+  grouped,
+  color,
+}: {
+  exp: CVData["experience"][number];
+  grouped: boolean;
+  color: string;
+}) => (
+  <>
+    {!grouped && (
+      <View style={baseStyles.expHeaderRow}>
+        <Text style={baseStyles.expRole}>{exp.role}</Text>
+        <Text style={baseStyles.expDates}>{exp.dates}</Text>
+      </View>
+    )}
+    <View style={baseStyles.expHeaderRow}>
+      <Text style={baseStyles.expCompany}>
+        {exp.company}
+        {exp.client ? (
+          <>
+            <Text style={baseStyles.expClientLabel}> for </Text>
+            <Text style={[baseStyles.expClient, { color }]}>{exp.client}</Text>
+          </>
+        ) : null}
+      </Text>
+      {grouped && <Text style={baseStyles.expDates}>{exp.dates}</Text>}
+    </View>
+  </>
+);
 
 /* --------- Modern CV --------- */
 
@@ -260,19 +299,7 @@ export const ModernCV = ({ data, colors }: { data: CVData; colors?: ColorPalette
                 {exp.bulletPoints && exp.bulletPoints.length > 0 ? (
                   <>
                     <View wrap={false}>
-                      <View style={baseStyles.expHeaderRow}>
-                        <Text style={baseStyles.expRole}>{exp.role}</Text>
-                        <Text style={baseStyles.expDates}>{exp.dates}</Text>
-                      </View>
-                      <Text style={baseStyles.expCompany}>
-                        {exp.company}
-                        {exp.client ? (
-                          <>
-                            <Text style={baseStyles.expClientLabel}> for </Text>
-                            <Text style={{ color: c.primary }}>{exp.client}</Text>
-                          </>
-                        ) : null}
-                      </Text>
+                      <ExpHeader exp={exp} grouped={isGrouped(data, idx)} color={c.primary} />
                       <View style={baseStyles.bulletRow}>
                         <Text style={[baseStyles.bulletPoint, { color: c.primary }]}>›</Text>
                         <Text style={baseStyles.bulletText}>
@@ -291,19 +318,7 @@ export const ModernCV = ({ data, colors }: { data: CVData; colors?: ColorPalette
                   </>
                 ) : (
                   <View wrap={false}>
-                    <View style={baseStyles.expHeaderRow}>
-                      <Text style={baseStyles.expRole}>{exp.role}</Text>
-                      <Text style={baseStyles.expDates}>{exp.dates}</Text>
-                    </View>
-                    <Text style={baseStyles.expCompany}>
-                      {exp.company}
-                      {exp.client ? (
-                        <>
-                          <Text style={baseStyles.expClientLabel}> for </Text>
-                          <Text style={{ color: c.primary }}>{exp.client}</Text>
-                        </>
-                      ) : null}
-                    </Text>
+                    <ExpHeader exp={exp} grouped={isGrouped(data, idx)} color={c.primary} />
                   </View>
                 )}
               </View>
@@ -339,7 +354,7 @@ export const ModernCV = ({ data, colors }: { data: CVData; colors?: ColorPalette
                 <Text style={[baseStyles.bulletPoint, { color: c.primary }]}>›</Text>
                 <Text style={baseStyles.bulletText}>
                   <Text style={baseStyles.certName}>{cert.name}</Text>
-                  {cert.date ? ` — ${cert.date}` : ""}
+                  {cert.date ? ` · ${cert.date}` : ""}
                 </Text>
               </View>
             ))}
