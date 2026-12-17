@@ -38,6 +38,8 @@ const nextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Per-user JSON: never let a CDN/proxy or the browser cache store it
+      { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
       // sw.js must revalidate on every load so updates ship; the rest of /public gets a day of caching.
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
       {

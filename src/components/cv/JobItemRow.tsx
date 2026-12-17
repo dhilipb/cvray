@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { memo, useState } from "react";
 import {
   Card,
   CardActionArea,
@@ -33,7 +33,8 @@ interface JobItemRowProps {
 }
 
 /* --------- JobItemRow Component --------- */
-export function JobItemRow({
+// Memoized: the jobs page re-renders on every toast/dialog/search change
+export const JobItemRow = memo(function JobItemRow({
   job,
   onClick,
   onStatusChange,
@@ -234,4 +235,4 @@ export function JobItemRow({
       </Box>
     </Card>
   );
-}
+});
