@@ -9,6 +9,7 @@ import Link from "next/link";
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   // Match the /cv segment exactly; ids may contain "cv" as a substring
+  const isWide = /\/(edit|jobs)$/.test(pathname ?? "");
   const isFullWidth = /\/cv(\/|$)/.test(pathname ?? "");
 
   return (
@@ -26,13 +27,12 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
         <AppBar
           position="fixed"
           sx={{
-            bgcolor: "rgba(9, 9, 11, 0.8)",
-            backdropFilter: "blur(12px)",
+            bgcolor: "background.default",
             boxShadow: "none",
             borderBottom: "1px solid rgba(255,255,255,0.05)",
           }}
         >
-          <Toolbar>
+          <Toolbar variant="dense">
             <Typography
               variant="h5"
               noWrap
@@ -41,11 +41,8 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
               sx={{
                 textDecoration: "none",
                 fontWeight: 800,
-                background: "linear-gradient(to right, #10b981 0%, #059669 100%)",
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-                letterSpacing: 1,
-                mr: 4,
+                color: "primary.main",
+                mr: 2,
               }}
             >
               CVRay
@@ -62,9 +59,11 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
           flexGrow: 1,
           display: isFullWidth ? "flex" : "block",
           flexDirection: "column",
-          p: isFullWidth ? 0 : { xs: 2, sm: 3 },
-          pt: isFullWidth ? 0 : { xs: 10, sm: 12 }, // Offset for the fixed AppBar only if it's shown
-          maxWidth: isFullWidth ? "100%" : "1200px",
+          // px/pb, not p: a responsive `p` media rule would override `pt` and slide content under the AppBar
+          px: isFullWidth ? 0 : isWide ? { xs: 1, sm: 1.5 } : { xs: 1.5, sm: 2 },
+          pb: isFullWidth ? 0 : isWide ? { xs: 1, sm: 1.5 } : { xs: 1.5, sm: 2 },
+          pt: isFullWidth ? 0 : 7, // Offset for the fixed AppBar only if it's shown
+          maxWidth: isFullWidth || isWide ? "100%" : "1200px",
           width: "100%",
           mx: "auto",
           overflow: isFullWidth ? "hidden" : "visible",
